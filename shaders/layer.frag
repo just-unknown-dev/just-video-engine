@@ -274,19 +274,10 @@ vec3 blendColor(vec3 b, vec3 s, float mode) {
   return setLum(b, blum(s));
 }
 
-void main() {
-  vec2 frag = FlutterFragCoord().xy;
-
-  // Into the layer's own frame: offset from its centre, rotation undone.
-  vec2 d = frag - uCenter;
-  vec2 q = vec2(uRot.x * d.x + uRot.y * d.y, -uRot.y * d.x + uRot.x * d.y);
-  // Anti-aliased edges: coverage of the quad within half a pixel.
-  vec2 edge = clamp(uHalf - abs(q) + 0.5, 0.0, 1.0);
-  float coverage = edge.x * edge.y;
-  if (coverage <= 0.0) {
-    fragColor = vec4(0.0);
-    return;
-  }
+// The layer's colour, premultiplied, at output pixel [frag]. [q] is the offset
+// from the layer's centre in its own frame and [coverage] the share of the
+// pixel inside the quad.
+vec4 layerColor(vec2 frag, vec2 q, float coverage) {
   q *= uFlip;
   vec2 uv = clamp(q / (2.0 * uHalf) + 0.5, 0.0, 1.0);
   vec2 tuv = mat2(uTexA.xy, uTexA.zw) * uv + uTexB;
@@ -371,5 +362,23 @@ void main() {
     c = clamp(blendColor(b, c, uBlendMode), 0.0, 1.0);
   }
 
-  fragColor = vec4(c * a, a);
+  return vec4(c * a, a);
+}
+
+void main() {
+  vec2 frag = FlutterFragCoord().xy;
+
+  // Into the layer's own frame: offset from its centre, rotation undone.
+  vec2 d = frag - uCenter;
+  vec2 q = vec2(uRot.x * d.x + uRot.y * d.y, -uRot.y * d.x + uRot.x * d.y);
+  // Anti-aliased edges: coverage of the quad within half a pixel.
+  vec2 edge = clamp(uHalf - abs(q) + 0.5, 0.0, 1.0);
+  float coverage = edge.x * edge.y;
+  // No early exit from main(): one beside texture sampling can break the
+  // shader's compilation on Windows (https://github.com/flutter/flutter/issues/190809).
+  if (coverage > 0.0) {
+    fragColor = layerColor(frag, q, coverage);
+  } else {
+    fragColor = vec4(0.0);
+  }
 }
