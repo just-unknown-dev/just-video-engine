@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files the engine may hand to other apps (share sheet): exports and bundles. -->
+<paths>
+  <cache-path name="cache" path="." />
+  <files-path name="files" path="." />
+</paths>
