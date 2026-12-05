@@ -52,8 +52,20 @@ class RgbaFrame {
 class MediaReader {
   MediaReader._(this._ff, this.path, this._fmt);
 
-  /// Opens [path]; [video] / [audio] choose the decoders to set up.
-  static MediaReader open(String path, {bool video = true, bool audio = false}) {
+  /// Opens [path]; [video] / [audio] choose the decoders to set up, and the
+  /// demuxer skips the other streams (an audio reader does not read video
+  /// data). [threads] limits video decoding threads (0: automatic);
+  /// [keyframesOnly] decodes keyframes alone, for [keyframeAt].
+  /// [probeRotation] decodes the first frame to find the display rotation
+  /// for [info]; without it (rotation 0) opening is much quicker.
+  static MediaReader open(
+    String path, {
+    bool video = true,
+    bool audio = false,
+    int threads = 0,
+    bool keyframesOnly = false,
+    bool probeRotation = true,
+  }) {
     final ff = FFmpeg.instance;
     final ctxOut = calloc<Pointer<Void>>();
     final url = path.toNativeUtf8();
@@ -62,7 +74,13 @@ class MediaReader {
       final reader = MediaReader._(ff, path, ctxOut.value);
       try {
         ff.check(ff.avformatFindStreamInfo(reader._fmt, nullptr), 'Cannot read $path');
-        reader._setUp(video: video, audio: audio);
+        reader._setUp(
+          video: video,
+          audio: audio,
+          threads: threads,
+          keyframesOnly: keyframesOnly,
+          probeRotation: probeRotation,
+        );
       } catch (_) {
         reader.close();
         rethrow;
@@ -98,16 +116,37 @@ class MediaReader {
   int _audioTbNum = 1;
   int _audioTbDen = 1;
 
-  void _setUp({required bool video, required bool audio}) {
+  void _setUp({
+    required bool video,
+    required bool audio,
+    required int threads,
+    required bool keyframesOnly,
+    required bool probeRotation,
+  }) {
     final decoder = calloc<Pointer<Void>>();
     try {
       _videoIndex = _ff.avFindBestStream(_fmt, FF.mediaVideo, -1, -1, decoder, 0);
+      // Cover art (an MP3's album picture) is a one-picture "video" stream:
+      // use another video stream if there is one, else the file is sound.
+      if (_videoIndex >= 0 && _isCoverArt(_videoIndex)) {
+        final cover = _videoIndex;
+        _videoIndex = -1;
+        for (var i = 0; i < _fmt.i32(_l.formatNbStreams); i++) {
+          if (i == cover || _isCoverArt(i)) continue;
+          if (_ff.avFindBestStream(_fmt, FF.mediaVideo, i, -1, decoder, 0) == i) {
+            _videoIndex = i;
+            break;
+          }
+        }
+      }
       if (_videoIndex >= 0) {
         _videoStream = _stream(_videoIndex);
         final (num, den) = _videoStream.rational(_l.streamTimeBase);
         _videoTbNum = num;
         _videoTbDen = den;
-        if (video) _videoCtx = _openDecoder(decoder.value, _videoStream);
+        if (video) {
+          _videoCtx = _openDecoder(decoder.value, _videoStream, threads: threads, keyframesOnly: keyframesOnly);
+        }
       }
       _audioIndex = _ff.avFindBestStream(_fmt, FF.mediaAudio, -1, _videoIndex, decoder, 0);
       if (_audioIndex >= 0) {
@@ -117,15 +156,26 @@ class MediaReader {
         _audioTbDen = den;
         if (audio) _audioCtx = _openDecoder(decoder.value, stream);
       }
+      for (var i = 0; i < _fmt.i32(_l.formatNbStreams); i++) {
+        final used = (i == _videoIndex && _videoCtx != nullptr) || (i == _audioIndex && _audioCtx != nullptr);
+        if (!used) _stream(i).setI32(_l.streamDiscard, FF.discardAll);
+      }
     } finally {
       calloc.free(decoder);
     }
-    info = _readInfo();
+    info = _readInfo(probeRotation: probeRotation);
+    if (_videoCtx != nullptr) {
+      _frameUs = (1000000 / (info.frameRate > 0 ? info.frameRate : 30)).round();
+      // Frame threads hold about one frame each before the first comes out.
+      _pipelineFrames = math.max(1, _ff.optInt(_videoCtx, 'threads'));
+    }
   }
+
+  bool _isCoverArt(int index) => _stream(index).i32(_l.streamDisposition) & FF.dispositionAttachedPic != 0;
 
   Pointer<Void> _stream(int index) => _fmt.ptr(_l.formatStreams).cast<Pointer<Void>>()[index];
 
-  Pointer<Void> _openDecoder(Pointer<Void> codec, Pointer<Void> stream) {
+  Pointer<Void> _openDecoder(Pointer<Void> codec, Pointer<Void> stream, {int threads = 0, bool keyframesOnly = false}) {
     if (codec == nullptr) throw FFmpegException('No decoder for a stream of $path');
     final ctx = _ff.avcodecAllocContext3(codec);
     final p = calloc<Pointer<Void>>()..value = ctx;
@@ -133,7 +183,8 @@ class MediaReader {
       _ff.check(_ff.avcodecParametersToContext(ctx, stream.ptr(_l.streamCodecpar)), 'Decoder parameters');
       final (num, den) = stream.rational(_l.streamTimeBase);
       ctx.setRational(_l.ctxTimeBase, num, den);
-      _ff.setOptInt(ctx, 'threads', 0);
+      _ff.setOptInt(ctx, 'threads', threads);
+      if (keyframesOnly) _ff.setOptInt(ctx, 'skip_frame', FF.discardNonKey);
       _ff.check(_ff.avcodecOpen2(ctx, codec, nullptr), 'Cannot open decoder');
       return ctx;
     } catch (_) {
@@ -144,7 +195,7 @@ class MediaReader {
     }
   }
 
-  MediaInfo _readInfo() {
+  MediaInfo _readInfo({required bool probeRotation}) {
     var duration = _fmt.i64(_l.formatDuration);
     if (duration == FF.noPts || duration < 0) duration = 0;
     var width = 0;
@@ -167,7 +218,7 @@ class MediaReader {
       if (fn > 0 && fd > 0) fps = fn / fd;
       final demuxer = _fmt.ptr(8).cast<Pointer<Utf8>>().value.toDartString();
       still = demuxer.startsWith('image2') || demuxer.endsWith('_pipe');
-      if (_videoCtx != nullptr && !still) rotation = _probeRotation();
+      if (_videoCtx != nullptr && !still && probeRotation) rotation = _probeRotation();
       if (duration == 0 && !still) {
         final d = _videoStream.i64(_l.streamDuration);
         if (d != FF.noPts && d > 0) duration = _toUs(d, _videoTbNum, _videoTbDen);
@@ -231,6 +282,20 @@ class MediaReader {
   (int, int, int)? _lastKey;
   RgbaFrame? _lastFrame;
 
+  /// One frame's duration, and how many frames the decoder takes in before
+  /// the first comes out after a seek (its frame threads).
+  int _frameUs = 33333;
+  int _pipelineFrames = 1;
+
+  /// Average decoding time per frame (µs) in steady decoding, and frames
+  /// decoded since the last seek.
+  double _decodeUs = 20000;
+  int _sinceSeek = 0;
+
+  /// While playing: how far ahead of the clock the shown frame may be after
+  /// a catch-up aimed ahead (it is held until the clock reaches it).
+  int _leadUs = 0;
+
   void _seekVideo(int timeUs) {
     _ff.avSeekFrame(_fmt, _videoIndex, _fromUs(math.max(0, timeUs), _videoTbNum, _videoTbDen), FF.seekBackward);
     _ff.avcodecFlushBuffers(_videoCtx);
@@ -238,14 +303,18 @@ class MediaReader {
     _nextPtsUs = -1;
     _holdingNext = false;
     _videoEnded = false;
+    _sinceSeek = 0;
   }
 
   /// Decodes the next video frame into [_decoded]; its pts in µs, or null at
   /// the end.
   int? _decodeVideoFrame() {
+    final clock = Stopwatch()..start();
     while (true) {
       final r = _ff.avcodecReceiveFrame(_videoCtx, _decoded);
       if (r == 0) {
+        // Steady decoding only: right after a seek the decoder refills.
+        if (++_sinceSeek > _pipelineFrames) _decodeUs += (clock.elapsedMicroseconds - _decodeUs) * 0.1;
         var pts = _decoded.i64(FFLayout.framePts);
         if (pts == FF.noPts) pts = _decoded.i64(FFLayout.framePts + 8); // pkt_dts
         return pts == FF.noPts ? 0 : _toUs(pts, _videoTbNum, _videoTbDen);
@@ -256,14 +325,65 @@ class MediaReader {
     }
   }
 
+  /// Time of the keyframe at or before [timeUs] from the demuxer's index
+  /// (decode time; close enough to decide on seeking). Null if unknown.
+  int? _keyframeBefore(int timeUs) {
+    final lookup = _ff.avformatIndexEntryAt;
+    if (lookup == null) return null;
+    final entry = lookup(_videoStream, _fromUs(math.max(0, timeUs), _videoTbNum, _videoTbDen), FF.seekBackward);
+    if (entry == nullptr) return null;
+    return _toUs(entry.i64(FFLayout.indexEntryTimestamp), _videoTbNum, _videoTbDen);
+  }
+
+  /// Whether [timeUs] is reached sooner by seeking than by decoding on from
+  /// the frame shown. A seek restarts at the keyframe before [timeUs] and
+  /// refills the decoder, so it pays only when that keyframe is further
+  /// ahead than the decoder's pipeline.
+  bool _seekPays(int timeUs) {
+    if (_shownPtsUs < 0 || timeUs < _shownPtsUs) return true;
+    final key = _keyframeBefore(timeUs);
+    if (key == null) return timeUs > _shownPtsUs + 2000000;
+    return key - _shownPtsUs > _pipelineFrames * _frameUs;
+  }
+
+  /// Whether the frame at [timeUs] is a few frames on from the one shown,
+  /// so [frameAt] reaches it exactly without seeking.
+  bool isNear(int timeUs) =>
+      _shownPtsUs >= 0 && timeUs >= _shownPtsUs && timeUs - _shownPtsUs <= 12 * _frameUs && !_seekPays(timeUs);
+
+  /// While playing, how far past [timeUs] to aim so that a slow catch-up
+  /// (a seek, or many frames to decode) ends on the frame that is due when
+  /// it is shown. Zero for ordinary frame-by-frame playback.
+  int _catchUpLead(int timeUs) {
+    final int frames;
+    if (_seekPays(timeUs)) {
+      final key = _keyframeBefore(timeUs) ?? timeUs - 500000;
+      frames = (timeUs - key) ~/ _frameUs + _pipelineFrames;
+    } else {
+      frames = (timeUs - _shownPtsUs) ~/ _frameUs;
+    }
+    final work = (frames * _decodeUs).round();
+    return work <= 2 * _frameUs ? 0 : math.min(work, 1000000);
+  }
+
   /// The frame shown at [timeUs] (the last one starting at or before it),
   /// scaled to fit [maxWidth]×[maxHeight] in coded orientation. Null if the
   /// file has no video or nothing could be decoded.
-  RgbaFrame? frameAt(int timeUs, {int maxWidth = 1 << 20, int maxHeight = 1 << 20}) {
+  ///
+  /// While [playing], a reader that fell behind catches up to where the
+  /// clock will be once it is done, and holds that frame until then;
+  /// otherwise the frame is exact.
+  RgbaFrame? frameAt(int timeUs, {int maxWidth = 1 << 20, int maxHeight = 1 << 20, bool playing = false}) {
     if (_videoCtx == nullptr) return null;
-    final jumpedBack = _shownPtsUs >= 0 && timeUs < _shownPtsUs;
-    final jumpedFar = _shownPtsUs >= 0 && timeUs > _shownPtsUs + 2000000;
-    if (_shownPtsUs < 0 || jumpedBack || jumpedFar) _seekVideo(timeUs);
+    var target = timeUs;
+    final ahead = _shownPtsUs - timeUs;
+    if (playing && _shownPtsUs >= 0 && ahead > 0 && ahead <= _leadUs) {
+      target = _shownPtsUs; // ahead after a catch-up: hold this frame
+    } else {
+      _leadUs = playing ? _catchUpLead(timeUs) : 0;
+      target += _leadUs;
+    }
+    if (_seekPays(target)) _seekVideo(target);
     var guard = 0;
     while (!_videoEnded && guard++ < 5000) {
       if (!_holdingNext) {
@@ -275,17 +395,40 @@ class MediaReader {
         _nextPtsUs = pts;
         _holdingNext = true;
       }
-      if (_nextPtsUs > timeUs && _shownPtsUs >= 0) break;
+      if (_nextPtsUs > target && _shownPtsUs >= 0) break;
       // The decoded frame is due (or is the first after a seek): show it.
-      final old = _held;
-      _held = _decoded;
-      _decoded = old;
-      _shownPtsUs = _nextPtsUs;
-      _holdingNext = false;
+      _show();
     }
     if (_shownPtsUs < 0) return null;
+    return _picture(maxWidth, maxHeight);
+  }
+
+  /// The keyframe at or before [timeUs]: one seek and one decoded picture,
+  /// for thumbnails (open the reader with `keyframesOnly`).
+  RgbaFrame? keyframeAt(int timeUs, {int maxWidth = 1 << 20, int maxHeight = 1 << 20}) {
+    if (_videoCtx == nullptr) return null;
+    // A picture file has one frame and may not seek: keep the one decoded.
+    if (info.isStill && _shownPtsUs >= 0) return _picture(maxWidth, maxHeight);
+    _seekVideo(timeUs);
+    final pts = _decodeVideoFrame();
+    if (pts == null) return null;
+    _nextPtsUs = pts;
+    _show();
+    return _picture(maxWidth, maxHeight);
+  }
+
+  /// Makes the frame just decoded the shown one.
+  void _show() {
+    final old = _held;
+    _held = _decoded;
+    _decoded = old;
+    _shownPtsUs = _nextPtsUs;
+    _holdingNext = false;
+  }
+
+  RgbaFrame _picture(int maxWidth, int maxHeight) {
     final key = (_shownPtsUs, maxWidth, maxHeight);
-    if (_lastKey == key && _lastFrame != null) return _lastFrame;
+    if (_lastKey == key && _lastFrame != null) return _lastFrame!;
     _lastKey = key;
     return _lastFrame = _convert(_held, _shownPtsUs, maxWidth, maxHeight);
   }

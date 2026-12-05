@@ -16,14 +16,26 @@ import 'media_writer.dart';
 
 /// A frame wanted for a segment: decoder [key] (one per clip, so two clips of
 /// one file decode independently), the file, the source time and the box the
-/// picture should fit.
-typedef FrameRequest = ({String key, String path, int sourceUs, int maxWidth, int maxHeight});
+/// picture should fit. While [playing], a decoder that fell behind may catch
+/// up to a slightly later frame (see [MediaReader.frameAt]). While
+/// [scrubbing], a jump shows the keyframe before the time at once (a few
+/// frames on stays exact); the exact frame comes when the drag ends.
+typedef FrameRequest = ({
+  String key,
+  String path,
+  int sourceUs,
+  int maxWidth,
+  int maxHeight,
+  bool playing,
+  bool scrubbing,
+});
 
 /// A decoded frame handed across isolates without copying.
 typedef WorkerFrame = ({TransferableTypedData pixels, int width, int height, int ptsUs});
 
 /// FFmpeg work on a background isolate: decoding for previews and exports,
-/// probing, thumbnails, waveforms, audio mixing and encoding.
+/// probing, thumbnails, waveforms, audio mixing and encoding. Requests run
+/// one at a time, so previews get a worker of their own.
 class MediaWorker {
   MediaWorker._(this._isolate, this._send, this._receive);
 
@@ -79,7 +91,7 @@ class MediaWorker {
 
   Future<List<WorkerFrame?>> frames(List<FrameRequest> requests) => _call('frames', requests);
 
-  /// PNG of the frame near [timeUs], longest side ≤ [maxSize].
+  /// PNG of the keyframe at or before [timeUs], longest side ≤ [maxSize].
   Future<Uint8List?> thumbnail(String path, int timeUs, int maxSize) => _call('thumbnail', (path, timeUs, maxSize));
 
   /// Peak levels (0..255), [perSecond] per second; null without audio.
@@ -205,17 +217,40 @@ class _WorkerState {
     };
   }
 
-  MediaReader _reader(String key, String path, {required bool audio}) {
-    final k = '${audio ? 'a' : 'v'}|$key|$path';
+  /// Readers used by the latest frame request: what is on screen, kept open
+  /// however long it stays there (reopening a large file and seeking back
+  /// would stall the next play).
+  Set<String> _inUse = const {};
+
+  static String _keyOf(String key, String path, {required bool audio}) => '${audio ? 'a' : 'v'}|$key|$path';
+
+  /// A kept reader. Its [MediaInfo.rotation] is only found when
+  /// [probeRotation] (callers that turn pictures upright).
+  MediaReader _reader(
+    String key,
+    String path, {
+    required bool audio,
+    int threads = 0,
+    bool keyframesOnly = false,
+    bool probeRotation = false,
+  }) {
+    final k = _keyOf(key, path, audio: audio);
     _lastUse[k] = DateTime.now();
-    return _readers[k] ??= MediaReader.open(path, video: !audio, audio: audio);
+    return _readers[k] ??= MediaReader.open(
+      path,
+      video: !audio,
+      audio: audio,
+      threads: threads,
+      keyframesOnly: keyframesOnly,
+      probeRotation: probeRotation,
+    );
   }
 
   void _closeIdle() {
     final now = DateTime.now();
     final stale = [
       for (final e in _lastUse.entries)
-        if (now.difference(e.value).inSeconds > 15) e.key,
+        if (now.difference(e.value).inSeconds > 15 && !_inUse.contains(e.key)) e.key,
     ];
     for (final k in stale) {
       _readers.remove(k)?.close();
@@ -233,7 +268,8 @@ class _WorkerState {
   }
 
   MediaInfo _probe(String path) {
-    final r = MediaReader.open(path);
+    // One thread: the probe decodes a single frame (for its rotation).
+    final r = MediaReader.open(path, threads: 1);
     try {
       return r.info;
     } finally {
@@ -241,11 +277,32 @@ class _WorkerState {
     }
   }
 
-  List<WorkerFrame?> _frames(List<FrameRequest> requests) => [for (final q in requests) _frame(q)];
+  List<WorkerFrame?> _frames(List<FrameRequest> requests) {
+    _inUse = {
+      for (final q in requests) ...[
+        _keyOf(q.key, q.path, audio: false),
+        if (q.scrubbing) _keyOf('scrub', q.path, audio: false),
+      ],
+    };
+    return [for (final q in requests) _frame(q)];
+  }
 
   WorkerFrame? _frame(FrameRequest q) {
     try {
-      final f = _reader(q.key, q.path, audio: false).frameAt(q.sourceUs, maxWidth: q.maxWidth, maxHeight: q.maxHeight);
+      final exact = _reader(q.key, q.path, audio: false);
+      final RgbaFrame? f;
+      if (q.scrubbing && !exact.isNear(q.sourceUs)) {
+        // A jump along a drag: the keyframe before it, decoded alone.
+        f = _reader(
+          'scrub',
+          q.path,
+          audio: false,
+          threads: 1,
+          keyframesOnly: true,
+        ).keyframeAt(q.sourceUs, maxWidth: q.maxWidth, maxHeight: q.maxHeight);
+      } else {
+        f = exact.frameAt(q.sourceUs, maxWidth: q.maxWidth, maxHeight: q.maxHeight, playing: q.playing);
+      }
       if (f == null) return null;
       return (pixels: TransferableTypedData.fromList([f.pixels]), width: f.width, height: f.height, ptsUs: f.ptsUs);
     } on Object {
@@ -253,19 +310,16 @@ class _WorkerState {
     }
   }
 
+  /// Thumbnails come from one kept reader per file that decodes keyframes
+  /// alone, on one thread: a seek and a single picture each, rather than
+  /// opening the file and decoding up to an exact frame.
   Uint8List? _thumbnail((String, int, int) a) {
     final (path, timeUs, maxSize) = a;
-    final r = MediaReader.open(path);
-    try {
-      final turned = r.info.rotation % 180 != 0;
-      final f = r.frameAt(timeUs, maxWidth: maxSize, maxHeight: maxSize);
-      if (f == null) return null;
-      final (pixels, w, h) = _rotate(f.pixels, f.width, f.height, r.info.rotation);
-      assert(!turned || w == f.height);
-      return encodePng(pixels, w, h, level: 1);
-    } finally {
-      r.close();
-    }
+    final r = _reader('thumbnails', path, audio: false, threads: 1, keyframesOnly: true, probeRotation: true);
+    final f = r.keyframeAt(timeUs, maxWidth: maxSize, maxHeight: maxSize);
+    if (f == null) return null;
+    final (pixels, w, h) = _rotate(f.pixels, f.width, f.height, r.info.rotation);
+    return encodePng(pixels, w, h, level: 1);
   }
 
   (int, int) _extractFrame((String, int, int, String) a) {
@@ -314,13 +368,18 @@ class _WorkerState {
       final total = (r.info.durationUs * perSecond / 1000000).ceil();
       final per = MediaReader.sampleRate ~/ perSecond;
       final peaks = Uint8List(total);
-      for (var i = 0; i < total; i++) {
-        final s = r.readSamples(i * per, per);
-        var peak = 0.0;
-        for (final v in s) {
-          if (v.abs() > peak) peak = v.abs();
+      // A second per read: many small reads cost more than the decoding.
+      for (var first = 0; first < total; first += perSecond) {
+        final n = math.min(perSecond, total - first);
+        final s = r.readSamples(first * per, n * per);
+        for (var i = 0; i < n; i++) {
+          var peak = 0.0;
+          for (var j = i * per * 2; j < (i + 1) * per * 2; j++) {
+            final v = s[j].abs();
+            if (v > peak) peak = v;
+          }
+          peaks[first + i] = (math.min(1.0, peak) * 255).round();
         }
-        peaks[i] = (math.min(1.0, peak) * 255).round();
       }
       return peaks;
     } finally {

@@ -14,6 +14,9 @@ class MediaPickRequest {
   static const visual = MediaPickRequest();
   static const audioOnly = MediaPickRequest(video: false, image: false, audio: true);
 
+  /// Everything the editor imports: video, pictures and sound.
+  static const all = MediaPickRequest(audio: true);
+
   final bool video;
   final bool image;
   final bool audio;

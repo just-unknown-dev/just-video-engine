@@ -14,7 +14,7 @@ import 'media_worker.dart';
 /// Loads frames for the Flutter compositor on desktop: video through the
 /// FFmpeg worker, pictures and graphics through Flutter's codecs, LUTs from
 /// assets or files, mattes from matte files.
-class DesktopSourceLoader implements FrameSourceLoader {
+class DesktopSourceLoader implements FrameSourceLoader, PlaybackAwareLoader, ScrubAwareLoader {
   DesktopSourceLoader(this._worker, this._probes, {this.decodeScale = 1});
 
   final MediaWorker _worker;
@@ -31,6 +31,19 @@ class DesktopSourceLoader implements FrameSourceLoader {
 
   /// Images of the frame being shown; released when the next one is ready.
   List<ui.Image> _current = [];
+
+  /// Playing (rather than paused or exporting): decoders that fall behind
+  /// may catch up to a slightly later frame instead of the exact one.
+  bool _playing = false;
+
+  @override
+  void setPlaying(bool playing) => _playing = playing;
+
+  /// The playhead is being dragged: jumps show the keyframe before them.
+  bool _scrubbing = false;
+
+  @override
+  void setScrubbing(bool scrubbing) => _scrubbing = scrubbing;
 
   @override
   Future<CompositorSources> prepare(RenderPlan plan, int timeUs, int width, int height) async {
@@ -70,6 +83,8 @@ class DesktopSourceLoader implements FrameSourceLoader {
             sourceUs: sourceTimeOf(s, timeUs - s.startUs),
             maxWidth: box,
             maxHeight: box,
+            playing: _playing,
+            scrubbing: _scrubbing,
           ));
           videoSegments.add(s);
         case SegmentKind.image:

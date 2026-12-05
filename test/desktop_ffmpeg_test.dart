@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_video_engine/src/desktop/ffmpeg.dart';
 import 'package:just_video_engine/src/desktop/media_reader.dart';
+import 'package:just_video_engine/src/desktop/media_worker.dart';
 import 'package:just_video_engine/src/desktop/media_writer.dart';
 
 void main() {
@@ -92,6 +93,143 @@ void main() {
       // Sequential reads continue seamlessly.
       final next = reader.readSamples(52800, 480);
       expect(next.any((v) => v != 0), isTrue);
+    } finally {
+      reader.close();
+    }
+  }, skip: skip);
+
+  test('an audio reader skips the video stream and still reads sound', () {
+    final path = writeClip();
+    final reader = MediaReader.open(path, video: false, audio: true);
+    try {
+      expect(reader.info.hasVideo, isTrue);
+      expect(reader.frameAt(0), isNull);
+      final samples = reader.readSamples(48000, 4800);
+      var sum = 0.0;
+      for (var i = 0; i < samples.length; i += 2) {
+        sum += samples[i] * samples[i];
+      }
+      expect(math.sqrt(sum / 4800), closeTo(0.354, 0.03));
+    } finally {
+      reader.close();
+    }
+  }, skip: skip);
+
+  // 150 frames at 30 fps; the writer puts a keyframe at least every 2 s
+  // (60 frames), and its encoder may add more at cuts.
+  int frameOf(RgbaFrame f) => (f.ptsUs * 30 / 1000000).round();
+  int timeOf(int frame) => frame * 1000000 ~/ 30 + 5000;
+
+  test('thumbnails use the keyframe at or before a time', () {
+    final path = writeClip(frames: 150);
+    final reader = MediaReader.open(path, threads: 1, keyframesOnly: true);
+    try {
+      expect(frameOf(reader.keyframeAt(timeOf(5))!), 0);
+      for (final frame in [100, 30, 130, 60, 149]) {
+        final f = reader.keyframeAt(timeOf(frame), maxWidth: 160, maxHeight: 160)!;
+        final key = frameOf(f);
+        expect(key, inInclusiveRange(frame - 60, frame), reason: 'frame $frame');
+        expect((f.width, f.height), (160, 120));
+        final centre = (f.height ~/ 2 * f.width + f.width ~/ 2) * 4;
+        expect(f.pixels[centre], closeTo(colourOf(key).$1, 12), reason: 'picture of frame $key');
+        // It is a keyframe: asking for its own time gives it back.
+        expect(frameOf(reader.keyframeAt(timeOf(key))!), key);
+      }
+    } finally {
+      reader.close();
+    }
+  }, skip: skip);
+
+  test('paused frames are exact after any jump', () {
+    final path = writeClip(frames: 150);
+    final reader = MediaReader.open(path);
+    try {
+      // Within a GOP, across GOPs, back, and on into the last GOP.
+      for (final frame in [10, 25, 70, 50, 119, 121, 149, 3]) {
+        final f = reader.frameAt(timeOf(frame))!;
+        expect(frameOf(f), frame);
+        final centre = (f.height ~/ 2 * f.width + f.width ~/ 2) * 4;
+        expect(f.pixels[centre], closeTo(colourOf(frame).$1, 12), reason: 'frame $frame');
+      }
+    } finally {
+      reader.close();
+    }
+  }, skip: skip);
+
+  test('playing never shows a frame older than the one due', () {
+    final path = writeClip(frames: 150);
+    final reader = MediaReader.open(path);
+    try {
+      var last = -1;
+      // Steady playback, then a stall that jumps 2.5 s ahead.
+      for (final frame in [0, 1, 2, 3, 4, 5, 80, 81, 82, 90, 100]) {
+        final f = reader.frameAt(timeOf(frame), playing: true)!;
+        expect(frameOf(f), greaterThanOrEqualTo(frame), reason: 'frame $frame');
+        expect(frameOf(f), greaterThanOrEqualTo(last), reason: 'playback goes forward');
+        last = frameOf(f);
+      }
+      // Paused again: exact.
+      expect(frameOf(reader.frameAt(timeOf(40))!), 40);
+    } finally {
+      reader.close();
+    }
+  }, skip: skip);
+
+  test('opens without probing rotation and knows when a frame is near', () {
+    final path = writeClip(frames: 150);
+    final reader = MediaReader.open(path, probeRotation: false);
+    try {
+      expect(reader.isNear(timeOf(10)), isFalse, reason: 'nothing decoded yet');
+      expect(frameOf(reader.frameAt(timeOf(10))!), 10);
+      expect(reader.isNear(timeOf(14)), isTrue);
+      expect(reader.isNear(timeOf(9)), isFalse, reason: 'behind needs a seek');
+      expect(reader.isNear(timeOf(100)), isFalse, reason: 'far ahead');
+    } finally {
+      reader.close();
+    }
+  }, skip: skip);
+
+  test('a drag shows keyframes for jumps and exact frames for small steps', () async {
+    final path = writeClip(frames: 150);
+    final worker = await MediaWorker.spawn();
+    try {
+      Future<int> frame(int f, {bool scrubbing = false}) async {
+        final got = (await worker.frames([
+          (
+            key: 'c',
+            path: path,
+            sourceUs: timeOf(f),
+            maxWidth: 160,
+            maxHeight: 160,
+            playing: false,
+            scrubbing: scrubbing,
+          ),
+        ])).single!;
+        return (got.ptsUs * 30 / 1000000).round();
+      }
+
+      final jump = await frame(100, scrubbing: true);
+      expect(jump, inInclusiveRange(40, 100), reason: 'a keyframe at or before the time');
+      final keyed = await frame(jump, scrubbing: true);
+      expect(keyed, jump, reason: 'it was a keyframe');
+      expect(await frame(110), 110, reason: 'the drag ended: exact');
+      expect(await frame(113, scrubbing: true), 113, reason: 'a small step stays exact');
+    } finally {
+      await worker.release(''); // closes its files before the folder goes
+      worker.dispose();
+    }
+  }, skip: skip);
+
+  test('an MP3 with cover art is sound, not video', () {
+    const path = 'test/fixtures/tone_with_cover.mp3'; // 1 s of 440 Hz, 16×16 cover
+    expect(String.fromCharCodes(File(path).readAsBytesSync().take(64)), contains('APIC'), reason: 'has a cover');
+    final reader = MediaReader.open(path, audio: true);
+    try {
+      expect(reader.info.hasVideo, isFalse);
+      expect(reader.info.hasAudio, isTrue);
+      expect(reader.info.durationUs, closeTo(1000000, 100000));
+      final samples = reader.readSamples(12000, 4800);
+      expect(samples.any((v) => v.abs() > 0.1), isTrue);
     } finally {
       reader.close();
     }

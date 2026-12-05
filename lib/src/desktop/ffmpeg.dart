@@ -172,6 +172,11 @@ final class FFmpeg {
   late final int Function(Pointer<Void>, Pointer<Void>) avReadFrame;
   late final int Function(Pointer<Void>, int, int, int) avSeekFrame;
   late final void Function(Pointer<Pointer<Void>>) avformatCloseInput;
+
+  /// `avformat_index_get_entry_from_timestamp`: the demuxer's index entry at
+  /// or before a time (keyframes only unless `AVSEEK_FLAG_ANY`); null when
+  /// this build lacks it.
+  late final Pointer<Void> Function(Pointer<Void>, int, int)? avformatIndexEntryAt;
   late final int Function(Pointer<Pointer<Void>>, Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>)
   avformatAllocOutputContext2;
   late final Pointer<Void> Function(Pointer<Void>, Pointer<Void>) avformatNewStream;
@@ -335,6 +340,15 @@ final class FFmpeg {
           Int32 Function(Pointer<Pointer<Void>>, Pointer<Utf8>, Pointer<Void>, Pointer<Pointer<Void>>),
           int Function(Pointer<Pointer<Void>>, Pointer<Utf8>, Pointer<Void>, Pointer<Pointer<Void>>)
         >('avformat_open_input');
+    try {
+      avformatIndexEntryAt = f
+          .lookupFunction<
+            Pointer<Void> Function(Pointer<Void>, Int64, Int32),
+            Pointer<Void> Function(Pointer<Void>, int, int)
+          >('avformat_index_get_entry_from_timestamp');
+    } on ArgumentError {
+      avformatIndexEntryAt = null;
+    }
     avformatFindStreamInfo = f
         .lookupFunction<
           Int32 Function(Pointer<Void>, Pointer<Pointer<Void>>),
@@ -602,6 +616,14 @@ abstract final class FF {
   static const codecHevc = 173;
   static const codecAac = 0x15002;
   static const seekBackward = 1;
+
+  /// `AV_DISPOSITION_ATTACHED_PIC`: a stream that is one picture, such as
+  /// the cover art of an MP3.
+  static const dispositionAttachedPic = 0x400;
+
+  /// `AVDiscard`: what a decoder or demuxer may drop.
+  static const discardNonKey = 32;
+  static const discardAll = 48;
   static const averrorEof = -0x20464F45;
   static const noPts = -0x8000000000000000;
   static const frameDisplayMatrix = 6;
@@ -630,6 +652,8 @@ final class FFLayout {
     required this.streamTimeBase,
     required this.streamDuration,
     required this.streamAvgFrameRate,
+    required this.streamDiscard,
+    required this.streamDisposition,
     required this.streamIndex,
     required this.ctxTimeBase,
     required this.ctxFramerate,
@@ -654,6 +678,12 @@ final class FFLayout {
   final int streamTimeBase;
   final int streamDuration;
   final int streamAvgFrameRate;
+
+  /// `AVStream.discard`: set to [FF.discardAll] so the demuxer skips a stream.
+  final int streamDiscard;
+
+  /// `AVStream.disposition` flags (see [FF.dispositionAttachedPic]).
+  final int streamDisposition;
 
   // AVCodecContext
   final int ctxTimeBase;
@@ -689,6 +719,9 @@ final class FFLayout {
 
   // AVOutputFormat
   static const outputFormatFlags = 44;
+
+  // AVIndexEntry: pos, timestamp, flags and size, min_distance.
+  static const indexEntryTimestamp = 8;
 
   // AVFrameSideData
   static const sideDataData = 8;
@@ -750,6 +783,8 @@ final class FFLayout {
       streamTimeBase: disposition - 32,
       streamDuration: disposition - 16,
       streamAvgFrameRate: disposition + 24,
+      streamDiscard: stream['discard'] ?? disposition + 4,
+      streamDisposition: disposition,
       ctxTimeBase: timeBase,
       // FFmpeg 7+: time_base, pkt_timebase, framerate, delay are adjacent.
       ctxFramerate: pktTimebase != null && pktTimebase == timeBase + 8 && delay == pktTimebase + 16

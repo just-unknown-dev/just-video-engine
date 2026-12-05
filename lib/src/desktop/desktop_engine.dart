@@ -34,10 +34,19 @@ class DesktopVideoEngine extends UnsupportedVideoEngine {
   static DesktopVideoEngine? create() => FFmpeg.instanceOrNull == null ? null : DesktopVideoEngine._();
 
   Future<MediaWorker>? _worker;
+  Future<MediaWorker>? _previewWorker;
   Future<FrameCompositor>? _compositor;
   final Map<String, Future<MediaInfo>> _probes = {};
+  final Map<String, Future<MediaInfo>> _previewProbes = {};
+  final Map<String, MediaInfo> _known = {};
 
+  /// Background media work: probes, thumbnails, waveforms, exports, proxies.
   Future<MediaWorker> get worker => _worker ??= MediaWorker.spawn();
+
+  /// Decoding for previews alone, so playback never waits behind background
+  /// work (a page of thumbnails, a waveform, a proxy being made).
+  Future<MediaWorker> get previewWorker => _previewWorker ??= MediaWorker.spawn();
+
   Future<FrameCompositor> get compositor => _compositor ??= FrameCompositor.load();
 
   @override
@@ -49,7 +58,24 @@ class DesktopVideoEngine extends UnsupportedVideoEngine {
   @override
   bool get canExport => true;
 
-  Future<MediaInfo> _info(String path) => _probes[path] ??= worker.then((w) => w.probe(path));
+  Future<MediaInfo> _info(String path) => _probeOn(worker, _probes, path);
+
+  /// Previews probe on their own worker, unless the file is already known.
+  Future<MediaInfo> _previewInfo(String path) => _probeOn(previewWorker, _previewProbes, path);
+
+  Future<MediaInfo> _probeOn(Future<MediaWorker> worker, Map<String, Future<MediaInfo>> pending, String path) {
+    final known = _known[path];
+    if (known != null) return Future.value(known);
+    return pending[path] ??= worker
+        .then((w) => w.probe(path))
+        .then(
+          (info) => _known[path] = info,
+          onError: (Object e, StackTrace s) {
+            pending.remove(path);
+            Error.throwWithStackTrace(e, s);
+          },
+        );
+  }
 
   Future<Directory> _appDir(String name) async {
     final dir = Directory('${(await getApplicationSupportDirectory()).path}${Platform.pathSeparator}$name');
@@ -61,13 +87,30 @@ class DesktopVideoEngine extends UnsupportedVideoEngine {
   static const _image = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic', 'tif', 'tiff'];
   static const _audio = ['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus', 'wma'];
 
-  @override
-  Future<List<String>> pickMedia(MediaPickRequest request) async {
-    final groups = [
+  /// File dialog filters for [request]. Windows and Linux dialogs show one
+  /// filter at a time, starting with the first, so when several kinds are
+  /// asked for, a filter with all of them comes first.
+  @visibleForTesting
+  static List<XTypeGroup> typeGroupsFor(MediaPickRequest request) {
+    final kinds = [
       if (request.video) const XTypeGroup(label: 'Videos', extensions: _video),
       if (request.image) const XTypeGroup(label: 'Pictures', extensions: _image),
       if (request.audio) const XTypeGroup(label: 'Audio', extensions: _audio),
     ];
+    if (kinds.length < 2) return kinds;
+    final names = kinds.map((k) => k.label!.toLowerCase()).join(' and ');
+    return [
+      XTypeGroup(
+        label: kinds.length == 3 ? 'All media' : '${names[0].toUpperCase()}${names.substring(1)}',
+        extensions: [for (final k in kinds) ...?k.extensions],
+      ),
+      ...kinds,
+    ];
+  }
+
+  @override
+  Future<List<String>> pickMedia(MediaPickRequest request) async {
+    final groups = typeGroupsFor(request);
     final files = request.multiple
         ? await openFiles(acceptedTypeGroups: groups)
         : [?await openFile(acceptedTypeGroups: groups)];
@@ -81,7 +124,6 @@ class DesktopVideoEngine extends UnsupportedVideoEngine {
     try {
       info = await _info(path);
     } on Object catch (e) {
-      _probes.remove(path);
       throw VideoEngineException('Cannot read ${path.split(Platform.pathSeparator).last}: $e');
     }
     final ext = path.split('.').last.toLowerCase();
@@ -142,8 +184,12 @@ class DesktopVideoEngine extends UnsupportedVideoEngine {
 
   @override
   Future<PreviewSession> createPreview() async {
-    final w = await worker;
-    return FlutterPreviewSession(DesktopSourceLoader(w, _info), await compositor, audio: DesktopPreviewAudio.create(w));
+    final w = await previewWorker;
+    return FlutterPreviewSession(
+      DesktopSourceLoader(w, _previewInfo),
+      await compositor,
+      audio: DesktopPreviewAudio.create(w),
+    );
   }
 
   @override

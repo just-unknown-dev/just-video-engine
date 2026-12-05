@@ -28,6 +28,12 @@ abstract interface class PlaybackAwareLoader {
   void setPlaying(bool playing);
 }
 
+/// A loader that can show quicker, approximate frames while the playhead is
+/// dragged; the exact frame is loaded when the drag ends.
+abstract interface class ScrubAwareLoader {
+  void setScrubbing(bool scrubbing);
+}
+
 /// Plays sound for a preview; its clock leads the video while it plays.
 abstract interface class PreviewAudio {
   /// Starts the mix of [plan] at [positionUs]; completes when sound starts.
@@ -169,7 +175,13 @@ class FlutterPreviewSession implements PreviewSession {
   }
 
   @override
-  Future<void> setScrubbing(bool enabled) async {}
+  Future<void> setScrubbing(bool enabled) async {
+    if (_loader case final ScrubAwareLoader l) {
+      l.setScrubbing(enabled);
+      // The drag may have shown approximate frames: show the exact one.
+      if (!enabled) _render(_positionUs);
+    }
+  }
 
   void _onTick(Duration _) {
     final plan = _plan;
