@@ -18,8 +18,7 @@ dependencies:
   flutter:
     sdk: flutter
   just_deflate: ^0.1.0
-  just_video_core:
-    path: ../just_video_core
+  just_video_core: ^0.1.0
   path_provider: ^2.1.5
   web: ^1.1.1
 
