@@ -4,11 +4,10 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:just_video_core/just_video_core.dart';
-
 import '../compositor/audio_mix.dart';
 import '../compositor/gif_encoder.dart';
 import '../compositor/png.dart';
+import '../core/core.dart';
 import 'ffmpeg.dart';
 import 'matte_file.dart';
 import 'media_reader.dart';

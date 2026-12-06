@@ -1,8 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:just_video_core/just_video_core.dart';
-
+import '../core/core.dart';
 import 'audio_effects.dart';
 import 'compositor.dart' show sourceTimeOf;
 import 'pose.dart' show segmentGain;

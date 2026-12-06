@@ -6,11 +6,11 @@ import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:just_video_core/just_video_core.dart';
 import 'package:web/web.dart' as web;
 
 import '../compositor/compositor.dart';
 import '../compositor/flutter_preview.dart';
+import '../core/core.dart';
 import '../video_engine.dart';
 import 'web_files.dart';
 import 'web_video.dart';

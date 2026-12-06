@@ -3,22 +3,22 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
-import 'package:just_video_core/just_video_core.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../analysis.dart';
 import '../compositor/compositor.dart';
 import '../compositor/flutter_preview.dart';
+import '../core/core.dart';
 import '../unsupported_engine.dart';
 import '../video_engine.dart';
 import 'desktop_analysis.dart';
 import 'desktop_export.dart';
 import 'desktop_sources.dart';
+import 'desktop_speech.dart';
 import 'ffmpeg.dart';
 import 'media_reader.dart';
 import 'media_worker.dart';
 import 'pcm_input.dart';
-import 'desktop_speech.dart';
 import 'pcm_output.dart';
 
 /// Windows, macOS and Linux: FFmpeg over FFI for decoding and encoding, the

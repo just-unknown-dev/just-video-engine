@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:just_video_core/just_video_core.dart';
+import 'package:just_video_engine/just_video_engine.dart';
 import 'package:just_video_engine/src/compositor/audio_effects.dart';
 import 'package:just_video_engine/src/compositor/audio_mix.dart';
 

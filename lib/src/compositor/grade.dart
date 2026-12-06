@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:just_video_core/just_video_core.dart';
+import '../core/core.dart';
 
 /// Colour effects of a layer at one moment, as shader inputs: affine
 /// adjustments folded into one 3×4 matrix and the parameters of every other

@@ -6,10 +6,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
-import 'package:just_video_core/just_video_core.dart';
 
 import '../compositor/audio_mix.dart';
 import '../compositor/flutter_preview.dart';
+import '../core/core.dart';
 import 'media_reader.dart';
 import 'media_worker.dart' show pathOfUri;
 

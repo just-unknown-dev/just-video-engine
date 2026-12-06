@@ -4,7 +4,6 @@ import 'dart:js_interop_unsafe';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:just_video_core/just_video_core.dart';
 import 'package:web/web.dart' as web;
 
 import '../analysis.dart';
@@ -12,6 +11,7 @@ import '../compositor/audio_mix.dart';
 import '../compositor/compositor.dart';
 import '../compositor/flutter_preview.dart';
 import '../compositor/vision.dart';
+import '../core/core.dart';
 import '../media/mp4.dart';
 import '../unsupported_engine.dart';
 import '../video_engine.dart';

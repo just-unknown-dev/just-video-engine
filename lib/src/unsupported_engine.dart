@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Widget;
-import 'package:just_video_core/just_video_core.dart';
 
 import 'analysis.dart';
+import 'core/core.dart';
 import 'video_engine.dart';
 
 /// Stand-in where no backend can run (other platforms, or a desktop without

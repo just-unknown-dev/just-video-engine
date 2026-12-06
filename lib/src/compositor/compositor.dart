@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
-import 'package:just_video_core/just_video_core.dart';
 
+import '../core/core.dart';
 import 'grade.dart';
 import 'pose.dart';
 

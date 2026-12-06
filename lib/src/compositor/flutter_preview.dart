@@ -5,8 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:just_video_core/just_video_core.dart';
 
+import '../core/core.dart';
 import '../video_engine.dart';
 import 'compositor.dart';
 

@@ -4,10 +4,10 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:just_video_core/just_video_core.dart';
 
 import '../compositor/compositor.dart';
 import '../compositor/flutter_preview.dart';
+import '../core/core.dart';
 import 'media_reader.dart';
 import 'media_worker.dart';
 

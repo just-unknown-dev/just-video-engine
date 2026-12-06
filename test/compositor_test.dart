@@ -2,7 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:just_video_core/just_video_core.dart';
+import 'package:just_video_engine/just_video_engine.dart';
 import 'package:just_video_engine/src/compositor/compositor.dart';
 
 const s = usPerSecond;

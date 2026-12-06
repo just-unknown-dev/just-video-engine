@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Widget;
-import 'package:just_video_core/just_video_core.dart';
 
 import 'analysis.dart';
+import 'core/core.dart';
 import 'engine_factory_io.dart' if (dart.library.js_interop) 'engine_factory_web.dart';
 
 /// What the media picker should offer.

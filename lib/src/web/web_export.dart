@@ -6,11 +6,11 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:just_video_core/just_video_core.dart';
 
 import '../compositor/audio_mix.dart';
 import '../compositor/compositor.dart';
 import '../compositor/gif_encoder.dart';
+import '../core/core.dart';
 import '../media/mp4.dart';
 import '../video_engine.dart';
 import 'js.dart';

@@ -5,11 +5,11 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:just_video_core/just_video_core.dart';
 import 'package:web/web.dart' as web;
 
 import '../compositor/audio_mix.dart';
 import '../compositor/flutter_preview.dart';
+import '../core/core.dart';
 import '../media/mp4.dart';
 import 'js.dart';
 import 'web_files.dart';

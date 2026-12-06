@@ -5,14 +5,14 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:just_video_core/just_video_core.dart';
 
 import '../compositor/compositor.dart';
 import '../compositor/gif_encoder.dart';
+import '../core/core.dart';
 import '../video_engine.dart';
 import 'desktop_sources.dart';
-import 'media_writer.dart';
 import 'media_worker.dart';
+import 'media_writer.dart';
 
 /// An export on desktop: each frame composited on the GPU, read back and
 /// encoded by FFmpeg on the worker; sound mixed and encoded alongside.

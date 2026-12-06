@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:just_video_core/just_video_core.dart';
+import '../core/core.dart';
 
 /// Placement of a layer for one frame, in model units: [x]/[y] in
 /// half-canvas units (y down), [rotation] clockwise degrees.

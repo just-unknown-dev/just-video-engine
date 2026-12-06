@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show Widget;
 import 'package:flutter/services.dart';
-import 'package:just_video_core/just_video_core.dart';
+import 'package:flutter/widgets.dart' show Widget;
 
 import 'analysis.dart';
+import 'core/core.dart';
 import 'video_engine.dart';
 
 /// [VideoEngine] backed by the Kotlin/Media3 implementation.
