@@ -26,11 +26,7 @@ void main() {
   });
 
   group('AnimatedValue', () {
-    const curve = AnimatedValue(0, [
-      Keyframe(0, 0),
-      Keyframe(1000, 10, easing: Easing.hold),
-      Keyframe(2000, 20),
-    ]);
+    const curve = AnimatedValue(0, [Keyframe(0, 0), Keyframe(1000, 10, easing: Easing.hold), Keyframe(2000, 20)]);
 
     test('interpolates between keyframes', () {
       expect(curve.at(-5), 0);
@@ -117,33 +113,18 @@ void main() {
           ),
         ),
       ).apply(AddMarker(2 * s, label: 'beat').apply(project));
-      final decoded = ProjectCodec.decodeString(
-        ProjectCodec.encodeString(edited),
-      );
-      expect(
-        ProjectCodec.encodeString(decoded),
-        ProjectCodec.encodeString(edited),
-      );
-      expect(
-        decoded.clipById(ids[0])!.transform.x.at(s ~/ 2),
-        closeTo(0.25, 1e-9),
-      );
+      final decoded = ProjectCodec.decodeString(ProjectCodec.encodeString(edited));
+      expect(ProjectCodec.encodeString(decoded), ProjectCodec.encodeString(edited));
+      expect(decoded.clipById(ids[0])!.transform.x.at(s ~/ 2), closeTo(0.25, 1e-9));
       expect(decoded.markers.single.label, 'beat');
     });
 
     test('rejects newer formats and foreign files', () {
       expect(
-        () => ProjectCodec.decode({
-          'format': ProjectCodec.format,
-          'version': 99,
-          'project': {},
-        }),
+        () => ProjectCodec.decode({'format': ProjectCodec.format, 'version': 99, 'project': {}}),
         throwsA(isA<ProjectFormatException>()),
       );
-      expect(
-        () => ProjectCodec.decode({'format': 'x'}),
-        throwsA(isA<ProjectFormatException>()),
-      );
+      expect(() => ProjectCodec.decode({'format': 'x'}), throwsA(isA<ProjectFormatException>()));
     });
   });
 
@@ -164,30 +145,16 @@ void main() {
 
     test('hidden video tracks keep only their sound', () {
       final (:project, ids: _) = mainTrackProject();
-      final p = UpdateTrack(
-        project.mainTrack!.id,
-        (t) => t.copyWith(hidden: true),
-      ).apply(project);
+      final p = UpdateTrack(project.mainTrack!.id, (t) => t.copyWith(hidden: true)).apply(project);
       final plan = RenderPlan.compile(p);
       expect(plan.videoLayers, isEmpty);
-      expect(
-        plan.audioLayers.single.segments.every(
-          (s) => s.kind == SegmentKind.audio,
-        ),
-        isTrue,
-      );
+      expect(plan.audioLayers.single.segments.every((s) => s.kind == SegmentKind.audio), isTrue);
     });
 
     test('track volume scales clip volume', () {
       final (:project, ids: _) = mainTrackProject();
-      final p = UpdateTrack(
-        project.mainTrack!.id,
-        (t) => t.copyWith(volume: 0.5),
-      ).apply(project);
-      expect(
-        RenderPlan.compile(p).videoLayers.single.segments.first.volume.value,
-        0.5,
-      );
+      final p = UpdateTrack(project.mainTrack!.id, (t) => t.copyWith(volume: 0.5)).apply(project);
+      expect(RenderPlan.compile(p).videoLayers.single.segments.first.volume.value, 0.5);
     });
   });
 }

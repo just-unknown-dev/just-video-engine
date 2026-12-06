@@ -29,8 +29,7 @@ enum LayerBlend {
 
   final String label;
 
-  static LayerBlend fromName(Object? name) =>
-      LayerBlend.values.firstWhere((b) => b.name == name, orElse: () => normal);
+  static LayerBlend fromName(Object? name) => LayerBlend.values.firstWhere((b) => b.name == name, orElse: () => normal);
 }
 
 enum MaskShape {
@@ -51,8 +50,7 @@ enum MaskShape {
   /// Whether the shape has a separate width and height.
   bool get hasSize => this != linear;
 
-  static MaskShape fromName(Object? name) =>
-      MaskShape.values.firstWhere((s) => s.name == name, orElse: () => circle);
+  static MaskShape fromName(Object? name) => MaskShape.values.firstWhere((s) => s.name == name, orElse: () => circle);
 }
 
 /// A shape that limits where a clip is visible, in the clip's own frame (it
@@ -88,10 +86,7 @@ class ClipMask {
 
   /// A sensible starting mask of [shape].
   factory ClipMask.preset(MaskShape shape) => switch (shape) {
-    MaskShape.linear => const ClipMask(
-      shape: MaskShape.linear,
-      feather: AnimatedValue(0.05),
-    ),
+    MaskShape.linear => const ClipMask(shape: MaskShape.linear, feather: AnimatedValue(0.05)),
     MaskShape.mirror => const ClipMask(
       shape: MaskShape.mirror,
       height: AnimatedValue(0.4),
@@ -138,15 +133,7 @@ class ClipMask {
   );
 
   /// Keyed access for generic UI (sliders, keyframe toggles).
-  static const keys = [
-    'x',
-    'y',
-    'width',
-    'height',
-    'rotation',
-    'feather',
-    'roundness',
-  ];
+  static const keys = ['x', 'y', 'width', 'height', 'rotation', 'feather', 'roundness'];
 
   AnimatedValue value(String key) => switch (key) {
     'x' => x,

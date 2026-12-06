@@ -44,28 +44,20 @@ class EditSourceRange extends EditCommand {
   @override
   String get label => mode == SourceEditMode.insert ? 'Insert' : 'Overwrite';
 
-  int get durationUs => asset.isStill || asset.durationUs <= 0
-      ? stillDurationUs
-      : sourceEndUs - sourceStartUs;
+  int get durationUs => asset.isStill || asset.durationUs <= 0 ? stillDurationUs : sourceEndUs - sourceStartUs;
 
   @override
   Project apply(Project project) {
-    var p = Placement.ensureMainTrack(
-      project.copyWith(assets: {...project.assets, asset.id: asset}),
-    );
+    var p = Placement.ensureMainTrack(project.copyWith(assets: {...project.assets, asset.id: asset}));
     final duration = durationUs;
     if (duration <= 0) return project;
     final at = atUs < 0 ? 0 : atUs;
-    final clip =
-        Placement.clipForAsset(
-          asset,
-          id: clipId,
-          startUs: at,
-          stillDurationUs: stillDurationUs,
-        ).copyWith(
-          sourceStartUs: asset.isStill ? 0 : sourceStartUs,
-          durationUs: duration,
-        );
+    final clip = Placement.clipForAsset(
+      asset,
+      id: clipId,
+      startUs: at,
+      stillDurationUs: stillDurationUs,
+    ).copyWith(sourceStartUs: asset.isStill ? 0 : sourceStartUs, durationUs: duration);
 
     Track? target;
     if (trackId != null) {
@@ -73,9 +65,7 @@ class EditSourceRange extends EditCommand {
     } else if (asset.kind.isVisual) {
       target = p.mainTrack;
     } else {
-      target = p.tracks
-          .where((t) => t.kind == TrackKind.audio && !t.locked)
-          .firstOrNull;
+      target = p.tracks.where((t) => t.kind == TrackKind.audio && !t.locked).firstOrNull;
       if (target == null) {
         final (next, created) = Placement.addTrack(p, TrackKind.audio);
         p = next;
@@ -84,9 +74,7 @@ class EditSourceRange extends EditCommand {
     }
     if (target == null || target.locked) return project;
 
-    final placed = target.magnetic
-        ? _magnetic(target, clip, at)
-        : _free(target, clip, at);
+    final placed = target.magnetic ? _magnetic(target, clip, at) : _free(target, clip, at);
     return p.updateTrack(target.id, (_) => placed);
   }
 
@@ -111,19 +99,12 @@ class EditSourceRange extends EditCommand {
       return Placement.overwrite(track, clip);
     }
     final split = track.copyWith(clips: _splitAt(track.clips, at));
-    return Placement.overwrite(
-      Placement.shiftFrom(split, at, clip.durationUs),
-      clip,
-    );
+    return Placement.overwrite(Placement.shiftFrom(split, at, clip.durationUs), clip);
   }
 
   /// [clips] with the one spanning [at] cut in two there.
   static List<Clip> _splitAt(List<Clip> clips, int at) => [
     for (final c in clips)
-      if (Placement.split(c, at) case (final left, final right)) ...[
-        left,
-        right,
-      ] else
-        c,
+      if (Placement.split(c, at) case (final left, final right)) ...[left, right] else c,
   ];
 }

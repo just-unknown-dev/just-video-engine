@@ -6,9 +6,7 @@ import 'dart:typed_data';
 /// Used for look previews and by engines without a native parser; the GPU
 /// engines sample the same data with trilinear interpolation.
 class CubeLut {
-  CubeLut(this.size, this.data, {this.title})
-    : assert(size >= 2),
-      assert(data.length == size * size * size * 3);
+  CubeLut(this.size, this.data, {this.title}) : assert(size >= 2), assert(data.length == size * size * size * 3);
 
   final int size;
 
@@ -65,9 +63,7 @@ class CubeLut {
     final d = data;
     if (d == null) throw const FormatException('Missing LUT_3D_SIZE');
     if (count != d.length) {
-      throw FormatException(
-        'LUT has ${count ~/ 3} entries, expected ${d.length ~/ 3}',
-      );
+      throw FormatException('LUT has ${count ~/ 3} entries, expected ${d.length ~/ 3}');
     }
     return CubeLut(size, d, title: title);
   }
@@ -88,8 +84,7 @@ class CubeLut {
     final fy = y - y0;
     final fz = z - z0;
     for (var c = 0; c < 3; c++) {
-      double at(int xi, int yi, int zi) =>
-          data[((zi * size + yi) * size + xi) * 3 + c];
+      double at(int xi, int yi, int zi) => data[((zi * size + yi) * size + xi) * 3 + c];
       final c00 = at(x0, y0, z0) + (at(x1, y0, z0) - at(x0, y0, z0)) * fx;
       final c10 = at(x0, y1, z0) + (at(x1, y1, z0) - at(x0, y1, z0)) * fx;
       final c01 = at(x0, y0, z1) + (at(x1, y0, z1) - at(x0, y0, z1)) * fx;
@@ -109,14 +104,8 @@ class CubeLut {
       final b = pixels[i + 2] / 255;
       apply(r, g, b, out);
       pixels[i] = ((r + (out[0] - r) * intensity) * 255).round().clamp(0, 255);
-      pixels[i + 1] = ((g + (out[1] - g) * intensity) * 255).round().clamp(
-        0,
-        255,
-      );
-      pixels[i + 2] = ((b + (out[2] - b) * intensity) * 255).round().clamp(
-        0,
-        255,
-      );
+      pixels[i + 1] = ((g + (out[1] - g) * intensity) * 255).round().clamp(0, 255);
+      pixels[i + 2] = ((b + (out[2] - b) * intensity) * 255).round().clamp(0, 255);
     }
   }
 }

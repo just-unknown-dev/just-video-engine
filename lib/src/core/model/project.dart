@@ -29,8 +29,7 @@ class ProjectSettings {
     this.backgroundColor = 0xFF000000,
   });
 
-  factory ProjectSettings.forPreset(AspectPreset preset) =>
-      ProjectSettings(width: preset.width, height: preset.height);
+  factory ProjectSettings.forPreset(AspectPreset preset) => ProjectSettings(width: preset.width, height: preset.height);
 
   final int width;
   final int height;
@@ -41,12 +40,7 @@ class ProjectSettings {
 
   double get aspectRatio => width / height;
 
-  ProjectSettings copyWith({
-    int? width,
-    int? height,
-    FrameRate? frameRate,
-    int? backgroundColor,
-  }) => ProjectSettings(
+  ProjectSettings copyWith({int? width, int? height, FrameRate? frameRate, int? backgroundColor}) => ProjectSettings(
     width: width ?? this.width,
     height: height ?? this.height,
     frameRate: frameRate ?? this.frameRate,
@@ -66,30 +60,19 @@ class ProjectSettings {
           width: (json['width'] as num?)?.toInt() ?? 1080,
           height: (json['height'] as num?)?.toInt() ?? 1920,
           frameRate: FrameRate.fromJson(json['frameRate']),
-          backgroundColor:
-              (json['backgroundColor'] as num?)?.toInt() ?? 0xFF000000,
+          backgroundColor: (json['backgroundColor'] as num?)?.toInt() ?? 0xFF000000,
         );
 }
 
 class Marker {
-  const Marker({
-    required this.id,
-    required this.timeUs,
-    this.label = '',
-    this.color = 0xFFFFC107,
-  });
+  const Marker({required this.id, required this.timeUs, this.label = '', this.color = 0xFFFFC107});
 
   final String id;
   final int timeUs;
   final String label;
   final int color;
 
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'timeUs': timeUs,
-    if (label.isNotEmpty) 'label': label,
-    'color': color,
-  };
+  Map<String, Object?> toJson() => {'id': id, 'timeUs': timeUs, if (label.isNotEmpty) 'label': label, 'color': color};
 
   static Marker fromJson(Map<String, dynamic> json) => Marker(
     id: json['id'] as String,
@@ -129,15 +112,10 @@ class Project {
   final List<Track> tracks;
   final List<Marker> markers;
 
-  late final int durationUs = tracks.fold(
-    0,
-    (end, t) => t.endUs > end ? t.endUs : end,
-  );
+  late final int durationUs = tracks.fold(0, (end, t) => t.endUs > end ? t.endUs : end);
 
-  Iterable<Track> get videoTracks =>
-      tracks.where((t) => t.kind == TrackKind.video);
-  Iterable<Track> get audioTracks =>
-      tracks.where((t) => t.kind == TrackKind.audio);
+  Iterable<Track> get videoTracks => tracks.where((t) => t.kind == TrackKind.video);
+  Iterable<Track> get audioTracks => tracks.where((t) => t.kind == TrackKind.audio);
   Track? get mainTrack => videoTracks.firstOrNull;
   bool get isEmpty => tracks.every((t) => t.isEmpty);
 
@@ -155,12 +133,7 @@ class Project {
       final track = tracks[ti];
       for (var ci = 0; ci < track.clips.length; ci++) {
         if (track.clips[ci].id == clipId) {
-          return (
-            track: track,
-            trackIndex: ti,
-            clip: track.clips[ci],
-            clipIndex: ci,
-          );
+          return (track: track, trackIndex: ti, clip: track.clips[ci], clipIndex: ci);
         }
       }
     }
@@ -169,8 +142,7 @@ class Project {
 
   Clip? clipById(String clipId) => findClip(clipId)?.clip;
 
-  MediaAsset? assetOf(Clip clip) =>
-      clip.assetId == null ? null : assets[clip.assetId];
+  MediaAsset? assetOf(Clip clip) => clip.assetId == null ? null : assets[clip.assetId];
 
   Iterable<Clip> get allClips => tracks.expand((t) => t.clips);
 
@@ -192,9 +164,8 @@ class Project {
     markers: markers ?? this.markers,
   );
 
-  Project updateTrack(String trackId, Track Function(Track) update) => copyWith(
-    tracks: [for (final t in tracks) t.id == trackId ? update(t) : t],
-  );
+  Project updateTrack(String trackId, Track Function(Track) update) =>
+      copyWith(tracks: [for (final t in tracks) t.id == trackId ? update(t) : t]);
 
   Project updateClip(String clipId, Clip Function(Clip) update) {
     final ref = findClip(clipId);
@@ -217,25 +188,20 @@ class Project {
 
   static Project fromJson(Map<String, dynamic> json) {
     final assets = [
-      for (final a in (json['assets'] as List? ?? const []))
-        MediaAsset.fromJson((a as Map).cast<String, dynamic>()),
+      for (final a in (json['assets'] as List? ?? const [])) MediaAsset.fromJson((a as Map).cast<String, dynamic>()),
     ];
     return Project(
       id: json['id'] as String,
       name: json['name'] as String? ?? 'Untitled',
       createdAtMs: (json['createdAtMs'] as num?)?.toInt() ?? 0,
       modifiedAtMs: (json['modifiedAtMs'] as num?)?.toInt() ?? 0,
-      settings: ProjectSettings.fromJson(
-        (json['settings'] as Map?)?.cast<String, dynamic>(),
-      ),
+      settings: ProjectSettings.fromJson((json['settings'] as Map?)?.cast<String, dynamic>()),
       assets: {for (final a in assets) a.id: a},
       tracks: [
-        for (final t in (json['tracks'] as List? ?? const []))
-          Track.fromJson((t as Map).cast<String, dynamic>()),
+        for (final t in (json['tracks'] as List? ?? const [])) Track.fromJson((t as Map).cast<String, dynamic>()),
       ],
       markers: [
-        for (final m in (json['markers'] as List? ?? const []))
-          Marker.fromJson((m as Map).cast<String, dynamic>()),
+        for (final m in (json['markers'] as List? ?? const [])) Marker.fromJson((m as Map).cast<String, dynamic>()),
       ],
     );
   }

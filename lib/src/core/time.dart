@@ -4,8 +4,7 @@ const int usPerMillisecond = 1000;
 
 /// A frame rate as an exact rational, e.g. 30000/1001 for NTSC 29.97.
 class FrameRate {
-  const FrameRate(this.numerator, [this.denominator = 1])
-    : assert(numerator > 0 && denominator > 0);
+  const FrameRate(this.numerator, [this.denominator = 1]) : assert(numerator > 0 && denominator > 0);
 
   final int numerator;
   final int denominator;
@@ -26,16 +25,13 @@ class FrameRate {
   int get frameDurationUs => (usPerSecond * denominator / numerator).round();
 
   /// Index of the frame displayed at [timeUs].
-  int frameAt(int timeUs) =>
-      (timeUs * numerator / (denominator * usPerSecond) + 1e-9).floor();
+  int frameAt(int timeUs) => (timeUs * numerator / (denominator * usPerSecond) + 1e-9).floor();
 
   /// Start time of frame [frame].
-  int timeOfFrame(int frame) =>
-      (frame * denominator * usPerSecond / numerator).round();
+  int timeOfFrame(int frame) => (frame * denominator * usPerSecond / numerator).round();
 
   /// Rounds [timeUs] to the nearest frame boundary.
-  int snap(int timeUs) =>
-      timeOfFrame((timeUs * numerator / (denominator * usPerSecond)).round());
+  int snap(int timeUs) => timeOfFrame((timeUs * numerator / (denominator * usPerSecond)).round());
 
   /// Rounds [timeUs] down to the frame boundary at or before it.
   int floor(int timeUs) => timeOfFrame(frameAt(timeUs));
@@ -47,33 +43,27 @@ class FrameRate {
     if (json is double) return FrameRate(json.round());
     if (json is String) {
       final parts = json.split('/');
-      return FrameRate(
-        int.parse(parts[0]),
-        parts.length > 1 ? int.parse(parts[1]) : 1,
-      );
+      return FrameRate(int.parse(parts[0]), parts.length > 1 ? int.parse(parts[1]) : 1);
     }
     return fps30;
   }
 
   @override
   bool operator ==(Object other) =>
-      other is FrameRate &&
-      other.numerator * denominator == numerator * other.denominator;
+      other is FrameRate && other.numerator * denominator == numerator * other.denominator;
 
   @override
   int get hashCode => fps.hashCode;
 
   @override
-  String toString() =>
-      denominator == 1 ? '${numerator}fps' : '${fps.toStringAsFixed(2)}fps';
+  String toString() => denominator == 1 ? '${numerator}fps' : '${fps.toStringAsFixed(2)}fps';
 }
 
 /// A half-open range of time `[startUs, endUs)`.
 class TimeRange {
   const TimeRange(this.startUs, this.endUs) : assert(endUs >= startUs);
 
-  const TimeRange.ofDuration(this.startUs, int durationUs)
-    : endUs = startUs + durationUs;
+  const TimeRange.ofDuration(this.startUs, int durationUs) : endUs = startUs + durationUs;
 
   final int startUs;
   final int endUs;
@@ -83,14 +73,12 @@ class TimeRange {
 
   bool contains(int timeUs) => timeUs >= startUs && timeUs < endUs;
 
-  bool overlaps(TimeRange other) =>
-      startUs < other.endUs && other.startUs < endUs;
+  bool overlaps(TimeRange other) => startUs < other.endUs && other.startUs < endUs;
 
   TimeRange shift(int deltaUs) => TimeRange(startUs + deltaUs, endUs + deltaUs);
 
   @override
-  bool operator ==(Object other) =>
-      other is TimeRange && other.startUs == startUs && other.endUs == endUs;
+  bool operator ==(Object other) => other is TimeRange && other.startUs == startUs && other.endUs == endUs;
 
   @override
   int get hashCode => Object.hash(startUs, endUs);

@@ -11,21 +11,15 @@ import 'placement.dart';
 
 /// Adds a text or sticker clip at [atUs] on a free overlay track.
 class AddGraphic extends EditCommand {
-  AddGraphic.text(
-    TextContent this.text, {
-    required this.atUs,
-    this.durationUs = 3 * usPerSecond,
-  }) : sticker = null,
-       adjustment = false,
-       clipId = newId('c');
+  AddGraphic.text(TextContent this.text, {required this.atUs, this.durationUs = 3 * usPerSecond})
+    : sticker = null,
+      adjustment = false,
+      clipId = newId('c');
 
-  AddGraphic.sticker(
-    StickerContent this.sticker, {
-    required this.atUs,
-    this.durationUs = 3 * usPerSecond,
-  }) : text = null,
-       adjustment = false,
-       clipId = newId('c');
+  AddGraphic.sticker(StickerContent this.sticker, {required this.atUs, this.durationUs = 3 * usPerSecond})
+    : text = null,
+      adjustment = false,
+      clipId = newId('c');
 
   /// An adjustment layer: its effects grade everything beneath it.
   AddGraphic.adjustment({required this.atUs, this.durationUs = 3 * usPerSecond})
@@ -52,13 +46,7 @@ class AddGraphic extends EditCommand {
   Project apply(Project project) {
     final start = math.max(0, atUs);
     final clip = adjustment
-        ? Clip(
-            id: clipId,
-            kind: ClipKind.adjustment,
-            name: 'Adjustment',
-            startUs: start,
-            durationUs: durationUs,
-          )
+        ? Clip(id: clipId, kind: ClipKind.adjustment, name: 'Adjustment', startUs: start, durationUs: durationUs)
         : Clip(
             id: clipId,
             kind: text != null ? ClipKind.text : ClipKind.sticker,
@@ -74,12 +62,7 @@ class AddGraphic extends EditCommand {
             ),
           );
     var p = Placement.ensureMainTrack(project);
-    var track = Placement.freeTrack(
-      p,
-      TrackKind.video,
-      clip.startUs,
-      clip.endUs,
-    );
+    var track = Placement.freeTrack(p, TrackKind.video, clip.startUs, clip.endUs);
     if (track == null) {
       final (next, created) = Placement.addTrack(p, TrackKind.video);
       p = next;
@@ -133,15 +116,12 @@ class AutoDuck extends EditCommand {
 
     return project.updateTrack(
       musicTrackId,
-      (t) =>
-          t.copyWith(clips: [for (final clip in t.clips) _duck(clip, merged)]),
+      (t) => t.copyWith(clips: [for (final clip in t.clips) _duck(clip, merged)]),
     );
   }
 
   Clip _duck(Clip clip, List<(int, int)> ranges) {
-    final base = clip.volume.isAnimated
-        ? clip.volume.keyframes.first.value
-        : clip.volume.value;
+    final base = clip.volume.isAnimated ? clip.volume.keyframes.first.value : clip.volume.value;
     final low = base * duckTo;
     final keys = <Keyframe>[];
     void key(int timelineUs, double value) {
@@ -165,11 +145,7 @@ class AutoDuck extends EditCommand {
 
 /// Adds markers at [timesUs] (e.g. detected beats), skipping duplicates.
 class AddMarkers extends EditCommand {
-  const AddMarkers(
-    this.timesUs, {
-    this.label = 'Add markers',
-    this.markerLabel = '',
-  });
+  const AddMarkers(this.timesUs, {this.label = 'Add markers', this.markerLabel = ''});
 
   final List<int> timesUs;
   @override
@@ -181,14 +157,10 @@ class AddMarkers extends EditCommand {
     final existing = {for (final m in project.markers) m.timeUs};
     final added = [
       for (final t in timesUs)
-        if (!existing.contains(t))
-          Marker(id: newId('m'), timeUs: t, label: markerLabel),
+        if (!existing.contains(t)) Marker(id: newId('m'), timeUs: t, label: markerLabel),
     ];
     if (added.isEmpty) return project;
-    return project.copyWith(
-      markers: [...project.markers, ...added]
-        ..sort((a, b) => a.timeUs.compareTo(b.timeUs)),
-    );
+    return project.copyWith(markers: [...project.markers, ...added]..sort((a, b) => a.timeUs.compareTo(b.timeUs)));
   }
 }
 
@@ -200,6 +172,5 @@ class ClearMarkers extends EditCommand {
   String get label => 'Clear markers';
 
   @override
-  Project apply(Project project) =>
-      project.markers.isEmpty ? project : project.copyWith(markers: const []);
+  Project apply(Project project) => project.markers.isEmpty ? project : project.copyWith(markers: const []);
 }

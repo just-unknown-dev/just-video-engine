@@ -28,8 +28,7 @@ class BatchEdit extends EditCommand {
   final List<EditCommand> commands;
 
   @override
-  Project apply(Project project) =>
-      commands.fold(project, (p, command) => command.apply(p));
+  Project apply(Project project) => commands.fold(project, (p, command) => command.apply(p));
 }
 
 /// Adds [assets] to the pool and places them on the timeline at [atUs].
@@ -37,12 +36,8 @@ class BatchEdit extends EditCommand {
 /// Visual media goes on the magnetic main track (or onto a free overlay
 /// track when [asOverlay] is set); audio goes on the first free audio track.
 class AddMedia extends EditCommand {
-  AddMedia(
-    this.assets, {
-    required this.atUs,
-    this.asOverlay = false,
-    this.stillDurationUs = 3 * usPerSecond,
-  }) : clipIds = [for (final _ in assets) newId('c')];
+  AddMedia(this.assets, {required this.atUs, this.asOverlay = false, this.stillDurationUs = 3 * usPerSecond})
+    : clipIds = [for (final _ in assets) newId('c')];
 
   final List<MediaAsset> assets;
   final int atUs;
@@ -53,25 +48,15 @@ class AddMedia extends EditCommand {
   final List<String> clipIds;
 
   @override
-  String get label =>
-      assets.length == 1 ? 'Add media' : 'Add ${assets.length} items';
+  String get label => assets.length == 1 ? 'Add media' : 'Add ${assets.length} items';
 
   @override
   Project apply(Project project) {
-    var p = Placement.ensureMainTrack(
-      project.copyWith(
-        assets: {...project.assets, for (final a in assets) a.id: a},
-      ),
-    );
+    var p = Placement.ensureMainTrack(project.copyWith(assets: {...project.assets, for (final a in assets) a.id: a}));
     var cursor = atUs < 0 ? 0 : atUs;
     for (var i = 0; i < assets.length; i++) {
       final asset = assets[i];
-      final clip = Placement.clipForAsset(
-        asset,
-        id: clipIds[i],
-        startUs: cursor,
-        stillDurationUs: stillDurationUs,
-      );
+      final clip = Placement.clipForAsset(asset, id: clipIds[i], startUs: cursor, stillDurationUs: stillDurationUs);
       if (asset.kind.isVisual && !asOverlay && !p.mainTrack!.locked) {
         final main = p.mainTrack!;
         final placed = Placement.place(main, clip);
@@ -99,12 +84,7 @@ class AddMedia extends EditCommand {
 /// destination is occupied the clip either cuts into what is there
 /// ([overwrite]) or lands on a new track next to it.
 class MoveClip extends EditCommand {
-  const MoveClip(
-    this.clipId, {
-    required this.toTrackId,
-    required this.startUs,
-    this.overwrite = false,
-  });
+  const MoveClip(this.clipId, {required this.toTrackId, required this.startUs, this.overwrite = false});
 
   final String clipId;
   final String? toTrackId;
@@ -146,14 +126,8 @@ class MoveClip extends EditCommand {
       target = p.trackById(target.id)!;
     }
 
-    if (!target.magnetic &&
-        !overwrite &&
-        !target.isFree(clip.startUs, clip.endUs)) {
-      final (next, created) = Placement.addTrack(
-        p,
-        kind,
-        nextToTrackId: target.id,
-      );
+    if (!target.magnetic && !overwrite && !target.isFree(clip.startUs, clip.endUs)) {
+      final (next, created) = Placement.addTrack(p, kind, nextToTrackId: target.id);
       p = next;
       target = created;
     }
@@ -188,9 +162,7 @@ class TrimClip extends EditCommand {
     final minDur = Placement.minDurationUs(project);
     final magnetic = track.magnetic;
     final prev = ref.clipIndex > 0 ? track.clips[ref.clipIndex - 1] : null;
-    final next = ref.clipIndex + 1 < track.clips.length
-        ? track.clips[ref.clipIndex + 1]
-        : null;
+    final next = ref.clipIndex + 1 < track.clips.length ? track.clips[ref.clipIndex + 1] : null;
 
     if (edge == TrimEdge.start) {
       var lo = clip.startUs - Placement.maxHeadExtensionUs(clip, asset);
@@ -212,12 +184,7 @@ class TrimClip extends EditCommand {
         trimmed = trimmed.copyWith(startUs: clip.startUs);
         clips = [
           for (final c in t.clips)
-            if (c.id == clipId)
-              trimmed
-            else if (c.startUs >= clip.endUs)
-              c.copyWith(startUs: c.startUs - delta)
-            else
-              c,
+            if (c.id == clipId) trimmed else if (c.startUs >= clip.endUs) c.copyWith(startUs: c.startUs - delta) else c,
         ];
         return t.copyWith(clips: clips);
       });
@@ -236,9 +203,7 @@ class TrimClip extends EditCommand {
       final clips = [for (final c in t.clips) c.id == clipId ? trimmed : c];
       if (magnetic) return t.copyWith(clips: Placement.packOrdered(clips));
       final updated = t.copyWith(clips: clips);
-      return ripple
-          ? Placement.shiftFrom(updated, clip.endUs, delta, exceptId: clipId)
-          : updated;
+      return ripple ? Placement.shiftFrom(updated, clip.endUs, delta, exceptId: clipId) : updated;
     });
   }
 }
@@ -337,11 +302,7 @@ class DeleteClips extends EditCommand {
         if (clipIds.contains(c.id)) {
           if (ripple) removedBefore += c.durationUs;
         } else {
-          kept.add(
-            removedBefore == 0
-                ? c
-                : c.copyWith(startUs: c.startUs - removedBefore),
-          );
+          kept.add(removedBefore == 0 ? c : c.copyWith(startUs: c.startUs - removedBefore));
         }
       }
       tracks.add(t.copyWith(clips: kept));
@@ -369,22 +330,12 @@ class DuplicateClip extends EditCommand {
     final track = ref.track;
     if (track.magnetic) {
       final clips = List<Clip>.of(track.clips)..insert(ref.clipIndex + 1, copy);
-      return project.updateTrack(
-        track.id,
-        (t) => t.copyWith(clips: Placement.packOrdered(clips)),
-      );
+      return project.updateTrack(track.id, (t) => t.copyWith(clips: Placement.packOrdered(clips)));
     }
     if (track.isFree(copy.startUs, copy.endUs)) {
-      return project.updateTrack(
-        track.id,
-        (t) => t.copyWith(clips: [...t.clips, copy]),
-      );
+      return project.updateTrack(track.id, (t) => t.copyWith(clips: [...t.clips, copy]));
     }
-    final (p, created) = Placement.addTrack(
-      project,
-      track.kind,
-      nextToTrackId: track.id,
-    );
+    final (p, created) = Placement.addTrack(project, track.kind, nextToTrackId: track.id);
     return p.updateTrack(created.id, (t) => t.copyWith(clips: [copy]));
   }
 }
@@ -413,23 +364,15 @@ class SetClipSpeed extends EditCommand {
     final newSpeed = speed.clamp(minSpeed, maxSpeed).toDouble();
     if (newSpeed == clip.speed) return project;
     final minDur = Placement.minDurationUs(project);
-    var newDuration = (clip.sourceDurationUs * clip.rampFactor / newSpeed)
-        .round();
+    var newDuration = (clip.sourceDurationUs * clip.rampFactor / newSpeed).round();
     if (newDuration < minDur) newDuration = minDur;
     final factor = clip.speed / newSpeed;
-    final updated = clip
-        .copyWith(speed: newSpeed, durationUs: newDuration)
-        .mapAnimated((v) => v.scaledTime(factor));
+    final updated = clip.copyWith(speed: newSpeed, durationUs: newDuration).mapAnimated((v) => v.scaledTime(factor));
     final delta = newDuration - clip.durationUs;
     return project.updateTrack(ref.track.id, (t) {
       final clips = [for (final c in t.clips) c.id == clipId ? updated : c];
       if (t.magnetic) return t.copyWith(clips: Placement.packOrdered(clips));
-      return Placement.shiftFrom(
-        t.copyWith(clips: clips),
-        clip.endUs,
-        delta,
-        exceptId: clipId,
-      );
+      return Placement.shiftFrom(t.copyWith(clips: clips), clip.endUs, delta, exceptId: clipId);
     });
   }
 }
@@ -455,10 +398,7 @@ class UpdateClip extends EditCommand {
     if (identical(updated, ref.clip)) return project;
     return project.updateClip(
       clipId,
-      (_) => updated.copyWith(
-        startUs: ref.clip.startUs,
-        durationUs: ref.clip.durationUs,
-      ),
+      (_) => updated.copyWith(startUs: ref.clip.startUs, durationUs: ref.clip.durationUs),
     );
   }
 }
@@ -513,10 +453,7 @@ class UpdateTrack extends EditCommand {
     if (track == null) return project;
     final updated = update(track);
     if (identical(updated, track)) return project;
-    return project.updateTrack(
-      trackId,
-      (_) => updated.magnetic ? updated.packed() : updated,
-    );
+    return project.updateTrack(trackId, (_) => updated.magnetic ? updated.packed() : updated);
   }
 }
 
@@ -541,9 +478,8 @@ class RenameProject extends EditCommand {
   String get label => 'Rename project';
 
   @override
-  Project apply(Project project) => name.trim().isEmpty || name == project.name
-      ? project
-      : project.copyWith(name: name.trim());
+  Project apply(Project project) =>
+      name.trim().isEmpty || name == project.name ? project : project.copyWith(name: name.trim());
 }
 
 class AddMarker extends EditCommand {
@@ -556,10 +492,8 @@ class AddMarker extends EditCommand {
 
   @override
   Project apply(Project project) => project.copyWith(
-    markers: [
-      ...project.markers,
-      Marker(id: markerId, timeUs: timeUs, label: label),
-    ]..sort((a, b) => a.timeUs.compareTo(b.timeUs)),
+    markers: [...project.markers, Marker(id: markerId, timeUs: timeUs, label: label)]
+      ..sort((a, b) => a.timeUs.compareTo(b.timeUs)),
   );
 }
 

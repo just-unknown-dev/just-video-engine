@@ -5,10 +5,8 @@ enum MediaKind {
 
   bool get isVisual => this != MediaKind.audio;
 
-  static MediaKind fromName(Object? name) => MediaKind.values.firstWhere(
-    (k) => k.name == name,
-    orElse: () => MediaKind.video,
-  );
+  static MediaKind fromName(Object? name) =>
+      MediaKind.values.firstWhere((k) => k.name == name, orElse: () => MediaKind.video);
 }
 
 /// A source file referenced by clips. Clips point at assets by [id], so one
@@ -79,8 +77,7 @@ class MediaAsset {
   bool get isStill => kind == MediaKind.image;
   int get displayWidth => rotation % 180 == 0 ? width : height;
   int get displayHeight => rotation % 180 == 0 ? height : width;
-  double get aspectRatio =>
-      displayHeight == 0 ? 16 / 9 : displayWidth / displayHeight;
+  double get aspectRatio => displayHeight == 0 ? 16 / 9 : displayWidth / displayHeight;
 
   MediaAsset copyWith({String? uri, String? name}) => MediaAsset(
     id: id,

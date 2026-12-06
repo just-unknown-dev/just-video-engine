@@ -146,12 +146,12 @@ void main() {
       plan([
         [solid('base', 0xFF0000FF)],
         [
-          RenderSegment(
+          const RenderSegment(
             clipId: 'adj',
             kind: SegmentKind.adjustment,
             startUs: 0,
             durationUs: 4 * s,
-            effects: const [RenderEffect('filter.invert', {})],
+            effects: [RenderEffect('filter.invert', {})],
           ),
         ],
       ]),
@@ -211,13 +211,13 @@ void main() {
       tester,
       plan([
         [
-          RenderSegment(
+          const RenderSegment(
             clipId: 'p',
             kind: SegmentKind.image,
             startUs: 0,
             durationUs: 4 * s,
             includeVideo: true,
-            transform: const ClipTransform(flipX: true),
+            transform: ClipTransform(flipX: true),
           ),
         ],
       ]),

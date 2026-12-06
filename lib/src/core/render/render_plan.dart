@@ -37,11 +37,7 @@ class RenderTransition {
   final int durationUs;
   final bool onTop;
 
-  Map<String, Object?> toJson() => {
-    'type': type,
-    'durationUs': durationUs,
-    'onTop': onTop,
-  };
+  Map<String, Object?> toJson() => {'type': type, 'durationUs': durationUs, 'onTop': onTop};
 }
 
 /// One clip as the engine sees it. Keyframe times are relative to [startUs].
@@ -222,8 +218,7 @@ class RenderSegment {
     'transform': transform.toJson(),
     if (!crop.isNone) 'crop': crop.toJson(),
     'effects': [for (final e in effects) e.toJson()],
-    if (audioEffects.isNotEmpty)
-      'audioEffects': [for (final e in audioEffects) e.toJson()],
+    if (audioEffects.isNotEmpty) 'audioEffects': [for (final e in audioEffects) e.toJson()],
     'color': color,
     if (transitionIn != null) 'transitionIn': transitionIn!.toJson(),
     if (transitionOut != null) 'transitionOut': transitionOut!.toJson(),
@@ -301,18 +296,12 @@ class RenderPlan {
   ///
   /// [proxies] maps source URIs to proxies to play instead (previews only;
   /// exports always use the originals).
-  static RenderPlan compile(
-    Project project, {
-    GraphicResolver? graphics,
-    Map<String, String> proxies = const {},
-  }) {
+  static RenderPlan compile(Project project, {GraphicResolver? graphics, Map<String, String> proxies = const {}}) {
     if (proxies.isNotEmpty) {
       project = project.copyWith(
         assets: {
           for (final MapEntry(key: id, value: a) in project.assets.entries)
-            id: a.kind == MediaKind.video && proxies[a.uri] != null
-                ? a.withProxy(proxies[a.uri]!)
-                : a,
+            id: a.kind == MediaKind.video && proxies[a.uri] != null ? a.withProxy(proxies[a.uri]!) : a,
         },
       );
     }
@@ -383,10 +372,7 @@ class RenderPlan {
   /// transition), and a second layer holds only the outgoing clips' overlap
   /// tails, drawn on top. Engines then decode a second stream only during
   /// transitions.
-  static (List<RenderSegment>, List<RenderSegment>) _splitTransitions(
-    Track track,
-    List<RenderSegment> segments,
-  ) {
+  static (List<RenderSegment>, List<RenderSegment>) _splitTransitions(Track track, List<RenderSegment> segments) {
     if (segments.length < 2) return (segments, const []);
     final transitions = {for (final c in track.clips) c.id: c.transitionIn};
     final base = <RenderSegment>[];
@@ -399,14 +385,8 @@ class RenderPlan {
       if (t != null && overlap > 0 && overlap < previous.durationUs) {
         final (head, tail) = _cut(previous, next.startUs);
         base.add(head);
-        tails.add(
-          tail.copyWith(
-            transitionOut: RenderTransition(t.type.name, overlap, onTop: true),
-          ),
-        );
-        next = next.copyWith(
-          transitionIn: RenderTransition(t.type.name, overlap, onTop: false),
-        );
+        tails.add(tail.copyWith(transitionOut: RenderTransition(t.type.name, overlap, onTop: true)));
+        next = next.copyWith(transitionIn: RenderTransition(t.type.name, overlap, onTop: false));
       } else {
         base.add(previous);
       }
@@ -422,10 +402,7 @@ class RenderPlan {
     final offset = atUs - s.startUs;
     final still = s.kind == SegmentKind.image || s.kind == SegmentKind.solid;
     final ramp = s.speedRamp;
-    final fraction = s.durationUs <= 0
-        ? 0.0
-        : (ramp?.sourceFractionAt(offset / s.durationUs) ??
-              offset / s.durationUs);
+    final fraction = s.durationUs <= 0 ? 0.0 : (ramp?.sourceFractionAt(offset / s.durationUs) ?? offset / s.durationUs);
     final cutSource = still ? offset : (fraction * s.sourceDurationUs).round();
     AnimatedValue shift(AnimatedValue v) => v.shifted(-offset);
     final head = s.derive(
@@ -447,19 +424,11 @@ class RenderPlan {
       transform: s.transform.mapValues(shift),
       effects: [
         for (final e in s.effects)
-          RenderEffect(
-            e.type,
-            e.params.map((k, v) => MapEntry(k, shift(v))),
-            resource: e.resource,
-          ),
+          RenderEffect(e.type, e.params.map((k, v) => MapEntry(k, shift(v))), resource: e.resource),
       ],
       audioEffects: [
         for (final e in s.audioEffects)
-          RenderEffect(
-            e.type,
-            e.params.map((k, v) => MapEntry(k, shift(v))),
-            resource: e.resource,
-          ),
+          RenderEffect(e.type, e.params.map((k, v) => MapEntry(k, shift(v))), resource: e.resource),
       ],
       mask: s.mask?.mapValues(shift),
     );
@@ -477,33 +446,24 @@ class RenderPlan {
     if (graphics == null) return const [];
     final h = project.settings.height;
     final transform = clip.transform.copyWith(fit: FitMode.none);
-    RenderSegment still(
-      RenderedGraphic g,
-      int start,
-      int duration, {
-      RenderTransition? tin,
-      RenderTransition? tout,
-    }) => RenderSegment(
-      clipId: clip.id,
-      kind: SegmentKind.image,
-      uri: g.uri,
-      startUs: start,
-      durationUs: duration,
-      sourceDurationUs: duration,
-      includeVideo: true,
-      displayWidth: g.width,
-      displayHeight: g.height,
-      transform: start == clip.startUs
-          ? transform
-          : transform.mapValues((v) => v.shifted(clip.startUs - start)),
-      effects: effects,
-      transitionIn: tin,
-      transitionOut: tout,
-      mask: start == clip.startUs
-          ? clip.mask
-          : clip.mask?.mapValues((v) => v.shifted(clip.startUs - start)),
-      blend: clip.blend,
-    );
+    RenderSegment still(RenderedGraphic g, int start, int duration, {RenderTransition? tin, RenderTransition? tout}) =>
+        RenderSegment(
+          clipId: clip.id,
+          kind: SegmentKind.image,
+          uri: g.uri,
+          startUs: start,
+          durationUs: duration,
+          sourceDurationUs: duration,
+          includeVideo: true,
+          displayWidth: g.width,
+          displayHeight: g.height,
+          transform: start == clip.startUs ? transform : transform.mapValues((v) => v.shifted(clip.startUs - start)),
+          effects: effects,
+          transitionIn: tin,
+          transitionOut: tout,
+          mask: start == clip.startUs ? clip.mask : clip.mask?.mapValues((v) => v.shifted(clip.startUs - start)),
+          blend: clip.blend,
+        );
 
     final sticker = clip.sticker;
     if (sticker != null) {
@@ -519,11 +479,7 @@ class RenderPlan {
     final outUs = text.animationOutUs.clamp(0, half);
     final tout = text.animationOut == TextAnimation.none || outUs == 0
         ? null
-        : RenderTransition(
-            'text.${text.animationOut.name}',
-            outUs,
-            onTop: true,
-          );
+        : RenderTransition('text.${text.animationOut.name}', outUs, onTop: true);
 
     if (text.animationIn == TextAnimation.typewriter && inUs > 0) {
       final steps = GraphicKeys.typewriterSteps(text.text.runes.length);
@@ -545,25 +501,16 @@ class RenderPlan {
     return [still(full, clip.startUs, clip.durationUs, tin: tin, tout: tout)];
   }
 
-  static List<RenderSegment> _segments(
-    Project project,
-    Track track,
-    Clip clip,
-    GraphicResolver? graphics,
-  ) {
+  static List<RenderSegment> _segments(Project project, Track track, Clip clip, GraphicResolver? graphics) {
     if (clip.durationUs <= 0) return const [];
     final effects = [
       for (final e in clip.effects)
-        if (e.enabled &&
-            e.spec != null &&
-            !e.spec!.category.isAudio &&
-            (!_needsResource(e.type) || e.resource != null))
+        if (e.enabled && e.spec != null && !e.spec!.category.isAudio && (!_needsResource(e.type) || e.resource != null))
           RenderEffect(e.type, _params(e), resource: e.resource),
     ];
     final audioEffects = [
       for (final e in clip.effects)
-        if (e.enabled && e.spec != null && e.spec!.category.isAudio)
-          RenderEffect(e.type, _params(e)),
+        if (e.enabled && e.spec != null && e.spec!.category.isAudio) RenderEffect(e.type, _params(e)),
     ];
     if (clip.kind.isGraphic) {
       return _graphicSegments(project, clip, effects, graphics);
@@ -612,11 +559,7 @@ class RenderPlan {
     final asset = project.assetOf(clip);
     if (asset == null) return null;
     final volume = _scaled(clip.volume, track.volume);
-    final audible =
-        asset.hasAudio &&
-        !clip.muted &&
-        !track.muted &&
-        (volume.isAnimated || volume.value > 0);
+    final audible = asset.hasAudio && !clip.muted && !track.muted && (volume.isAnimated || volume.value > 0);
 
     final kind = track.kind == TrackKind.audio
         ? SegmentKind.audio
@@ -658,21 +601,16 @@ class RenderPlan {
   }
 
   /// Effects that do nothing without their file.
-  static bool _needsResource(String type) =>
-      type == 'color.lut' || type == 'key.matte';
+  static bool _needsResource(String type) => type == 'color.lut' || type == 'key.matte';
 
-  static RenderSegment _asAudio(RenderSegment s) =>
-      s.copyWith(kind: SegmentKind.audio, includeVideo: false);
+  static RenderSegment _asAudio(RenderSegment s) => s.copyWith(kind: SegmentKind.audio, includeVideo: false);
 
   static Map<String, AnimatedValue> _params(Effect effect) => {
-    for (final p in effect.spec!.params)
-      p.key: effect.params[p.key] ?? AnimatedValue(p.defaultValue),
+    for (final p in effect.spec!.params) p.key: effect.params[p.key] ?? AnimatedValue(p.defaultValue),
   };
 
   static AnimatedValue _scaled(AnimatedValue v, double factor) {
     if (factor == 1) return v;
-    return AnimatedValue(v.value * factor, [
-      for (final k in v.keyframes) k.copyWith(value: k.value * factor),
-    ]);
+    return AnimatedValue(v.value * factor, [for (final k in v.keyframes) k.copyWith(value: k.value * factor)]);
   }
 }

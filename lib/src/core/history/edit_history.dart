@@ -38,21 +38,13 @@ class EditHistory {
   String? get redoLabel => _redo.isEmpty ? null : _redo.last.label;
   int get length => _undo.length;
 
-  void record(
-    Project before,
-    Project after,
-    String label, {
-    Object? coalesceKey,
-    int? nowMs,
-  }) {
+  void record(Project before, Project after, String label, {Object? coalesceKey, int? nowMs}) {
     if (identical(before, after)) return;
     final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
     _redo.clear();
     if (coalesceKey != null && _undo.isNotEmpty) {
       final last = _undo.last;
-      if (last.coalesceKey == coalesceKey &&
-          identical(last.after, before) &&
-          now - last.atMs <= coalesceWindowMs) {
+      if (last.coalesceKey == coalesceKey && identical(last.after, before) && now - last.atMs <= coalesceWindowMs) {
         _undo[_undo.length - 1] = HistoryEntry(
           before: last.before,
           after: after,
@@ -63,15 +55,7 @@ class EditHistory {
         return;
       }
     }
-    _undo.add(
-      HistoryEntry(
-        before: before,
-        after: after,
-        label: label,
-        atMs: now,
-        coalesceKey: coalesceKey,
-      ),
-    );
+    _undo.add(HistoryEntry(before: before, after: after, label: label, atMs: now, coalesceKey: coalesceKey));
     if (_undo.length > limit) _undo.removeAt(0);
   }
 
@@ -94,14 +78,7 @@ class EditHistory {
   void seal() {
     if (_undo.isEmpty || _undo.last.coalesceKey == null) return;
     final last = _undo.removeLast();
-    _undo.add(
-      HistoryEntry(
-        before: last.before,
-        after: last.after,
-        label: last.label,
-        atMs: last.atMs,
-      ),
-    );
+    _undo.add(HistoryEntry(before: last.before, after: last.after, label: last.label, atMs: last.atMs));
   }
 
   void clear() {

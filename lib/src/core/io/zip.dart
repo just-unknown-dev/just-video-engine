@@ -35,8 +35,7 @@ class ZipBytes implements ZipOutput, ZipInput {
   int get length => bytes.length;
 
   @override
-  Future<Uint8List> read(int offset, int length) async =>
-      Uint8List.sublistView(bytes, offset, offset + length);
+  Future<Uint8List> read(int offset, int length) async => Uint8List.sublistView(bytes, offset, offset + length);
 }
 
 /// One file in an archive.
@@ -66,8 +65,7 @@ class ZipEntry {
 /// memory, large ones are streamed stored with a data descriptor, and ZIP64
 /// records are written when sizes or offsets need them.
 class ZipWriter {
-  ZipWriter(this._out, {DateTime? modified})
-    : _dosTime = _dos(modified ?? DateTime.now());
+  ZipWriter(this._out, {DateTime? modified}) : _dosTime = _dos(modified ?? DateTime.now());
 
   final ZipOutput _out;
   final (int, int) _dosTime;
@@ -84,11 +82,7 @@ class ZipWriter {
   }
 
   /// Adds [data] under [name], deflated unless that does not make it smaller.
-  Future<void> addBytes(
-    String name,
-    List<int> data, {
-    bool compress = true,
-  }) async {
+  Future<void> addBytes(String name, List<int> data, {bool compress = true}) async {
     _begin(name);
     final crc = crc32(data);
     var method = 0;
@@ -103,14 +97,7 @@ class ZipWriter {
     final zip64 = data.length >= _max32;
     final offset = _offset;
     await _write(
-      _localHeader(
-        name,
-        method: method,
-        crc: crc,
-        compressed: payload.length,
-        size: data.length,
-        zip64: zip64,
-      ),
+      _localHeader(name, method: method, crc: crc, compressed: payload.length, size: data.length, zip64: zip64),
     );
     await _write(payload);
     _entries.add(
@@ -127,25 +114,11 @@ class ZipWriter {
 
   /// Streams [data] stored under [name]. [sizeHint] (if known) decides
   /// whether ZIP64 sizes are needed; without it they are always used.
-  Future<void> addStream(
-    String name,
-    Stream<List<int>> data, {
-    int? sizeHint,
-  }) async {
+  Future<void> addStream(String name, Stream<List<int>> data, {int? sizeHint}) async {
     _begin(name);
     final zip64 = sizeHint == null || sizeHint >= _max32;
     final offset = _offset;
-    await _write(
-      _localHeader(
-        name,
-        method: 0,
-        crc: 0,
-        compressed: 0,
-        size: 0,
-        zip64: zip64,
-        descriptor: true,
-      ),
-    );
+    await _write(_localHeader(name, method: 0, crc: 0, compressed: 0, size: 0, zip64: zip64, descriptor: true));
     var crc = 0;
     var size = 0;
     await for (final chunk in data) {
@@ -154,9 +127,7 @@ class ZipWriter {
       await _write(chunk);
     }
     if (!zip64 && size >= _max32) {
-      throw StateError(
-        '$name grew past 4 GiB after it was started without ZIP64',
-      );
+      throw StateError('$name grew past 4 GiB after it was started without ZIP64');
     }
     final d = _Bytes()
       ..u32(0x08074b50)
@@ -172,14 +143,7 @@ class ZipWriter {
     }
     await _write(d.bytes);
     _entries.add(
-      ZipEntry(
-        name: name,
-        method: 0,
-        crc: crc,
-        compressedSize: size,
-        size: size,
-        localHeaderOffset: offset,
-      ),
+      ZipEntry(name: name, method: 0, crc: crc, compressedSize: size, size: size, localHeaderOffset: offset),
     );
   }
 
@@ -302,10 +266,7 @@ class ZipWriter {
 
   static (int, int) _dos(DateTime t) {
     final year = t.year.clamp(1980, 2107);
-    return (
-      ((year - 1980) << 9) | (t.month << 5) | t.day,
-      (t.hour << 11) | (t.minute << 5) | (t.second ~/ 2),
-    );
+    return (((year - 1980) << 9) | (t.month << 5) | t.day, (t.hour << 11) | (t.minute << 5) | (t.second ~/ 2));
   }
 }
 
@@ -379,10 +340,7 @@ class ZipReader {
       final extraLength = v.getUint16(p + 30, Endian.little);
       final commentLength = v.getUint16(p + 32, Endian.little);
       var local = v.getUint32(p + 42, Endian.little);
-      final name = utf8.decode(
-        cd.sublist(p + 46, p + 46 + nameLength),
-        allowMalformed: true,
-      );
+      final name = utf8.decode(cd.sublist(p + 46, p + 46 + nameLength), allowMalformed: true);
       // ZIP64 extra: the fields that overflowed, in order.
       var x = p + 46 + nameLength;
       final extraEnd = x + extraLength;
@@ -423,10 +381,7 @@ class ZipReader {
     if (h.getUint32(0, Endian.little) != 0x04034b50) {
       throw FormatException('Damaged entry ${e.name}');
     }
-    return e.localHeaderOffset +
-        30 +
-        h.getUint16(26, Endian.little) +
-        h.getUint16(28, Endian.little);
+    return e.localHeaderOffset + 30 + h.getUint16(26, Endian.little) + h.getUint16(28, Endian.little);
   }
 
   /// The whole (decompressed) entry. Throws if it is over [maxSize] or its
@@ -440,9 +395,7 @@ class ZipReader {
     final data = switch (e.method) {
       0 => raw,
       8 => const DeflateCodec().decode(raw, maxOutputSize: maxSize),
-      _ => throw FormatException(
-        'Unsupported compression ${e.method} for ${e.name}',
-      ),
+      _ => throw FormatException('Unsupported compression ${e.method} for ${e.name}'),
     };
     if (crc32(data) != e.crc) {
       throw FormatException('Checksum mismatch in ${e.name}');
@@ -472,9 +425,7 @@ class ZipReader {
 
 const _max32 = 0xFFFFFFFF;
 
-int _u64(ByteData v, int at) =>
-    v.getUint32(at, Endian.little) +
-    v.getUint32(at + 4, Endian.little) * 0x100000000;
+int _u64(ByteData v, int at) => v.getUint32(at, Endian.little) + v.getUint32(at + 4, Endian.little) * 0x100000000;
 
 class _Bytes {
   final _b = BytesBuilder();
@@ -484,8 +435,7 @@ class _Bytes {
 
   void add(List<int> bytes) => _b.add(bytes);
   void u16(int v) => _b.add([v & 0xFF, (v >> 8) & 0xFF]);
-  void u32(int v) =>
-      _b.add([v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF]);
+  void u32(int v) => _b.add([v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF]);
   void u64(int v) {
     u32(v & 0xFFFFFFFF);
     u32(v ~/ 0x100000000);

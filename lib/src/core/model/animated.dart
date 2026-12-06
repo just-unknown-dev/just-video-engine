@@ -15,14 +15,10 @@ enum Easing {
     Easing.hold => 0,
     Easing.easeIn => t * t * t,
     Easing.easeOut => 1 - math.pow(1 - t, 3).toDouble(),
-    Easing.easeInOut =>
-      t < 0.5 ? 4 * t * t * t : 1 - math.pow(-2 * t + 2, 3).toDouble() / 2,
+    Easing.easeInOut => t < 0.5 ? 4 * t * t * t : 1 - math.pow(-2 * t + 2, 3).toDouble() / 2,
   };
 
-  static Easing fromName(Object? name) => Easing.values.firstWhere(
-    (e) => e.name == name,
-    orElse: () => Easing.linear,
-  );
+  static Easing fromName(Object? name) => Easing.values.firstWhere((e) => e.name == name, orElse: () => Easing.linear);
 }
 
 /// A keyframe at [timeUs], relative to the start of the owning clip.
@@ -35,17 +31,10 @@ class Keyframe {
   /// Easing used between this keyframe and the next one.
   final Easing easing;
 
-  Keyframe copyWith({int? timeUs, double? value, Easing? easing}) => Keyframe(
-    timeUs ?? this.timeUs,
-    value ?? this.value,
-    easing: easing ?? this.easing,
-  );
+  Keyframe copyWith({int? timeUs, double? value, Easing? easing}) =>
+      Keyframe(timeUs ?? this.timeUs, value ?? this.value, easing: easing ?? this.easing);
 
-  List<Object> toJson() => [
-    timeUs,
-    value,
-    if (easing != Easing.linear) easing.name,
-  ];
+  List<Object> toJson() => [timeUs, value, if (easing != Easing.linear) easing.name];
 
   static Keyframe fromJson(List<dynamic> json) => Keyframe(
     (json[0] as num).toInt(),
@@ -55,10 +44,7 @@ class Keyframe {
 
   @override
   bool operator ==(Object other) =>
-      other is Keyframe &&
-      other.timeUs == timeUs &&
-      other.value == value &&
-      other.easing == easing;
+      other is Keyframe && other.timeUs == timeUs && other.value == value && other.easing == easing;
 
   @override
   int get hashCode => Object.hash(timeUs, value, easing);
@@ -104,16 +90,9 @@ class AnimatedValue {
   AnimatedValue withValueAt(int timeUs, double newValue) =>
       isAnimated ? setKeyframe(timeUs, newValue) : AnimatedValue(newValue);
 
-  AnimatedValue setKeyframe(
-    int timeUs,
-    double newValue, {
-    Easing? easing,
-    int toleranceUs = 0,
-  }) {
+  AnimatedValue setKeyframe(int timeUs, double newValue, {Easing? easing, int toleranceUs = 0}) {
     final frames = List<Keyframe>.of(keyframes);
-    final index = frames.indexWhere(
-      (k) => (k.timeUs - timeUs).abs() <= toleranceUs,
-    );
+    final index = frames.indexWhere((k) => (k.timeUs - timeUs).abs() <= toleranceUs);
     if (index >= 0) {
       frames[index] = frames[index].copyWith(value: newValue, easing: easing);
     } else {
@@ -124,9 +103,7 @@ class AnimatedValue {
   }
 
   AnimatedValue removeKeyframeNear(int timeUs, {int toleranceUs = 0}) {
-    final frames = keyframes
-        .where((k) => (k.timeUs - timeUs).abs() > toleranceUs)
-        .toList();
+    final frames = keyframes.where((k) => (k.timeUs - timeUs).abs() > toleranceUs).toList();
     if (frames.length == keyframes.length) return this;
     // Keep the curve's value when the last keyframe goes away.
     final base = frames.isEmpty ? at(timeUs) : value;
@@ -140,23 +117,17 @@ class AnimatedValue {
     return null;
   }
 
-  AnimatedValue clearKeyframes(int timeUs) =>
-      isAnimated ? AnimatedValue(at(timeUs)) : this;
+  AnimatedValue clearKeyframes(int timeUs) => isAnimated ? AnimatedValue(at(timeUs)) : this;
 
   /// Moves every keyframe by [deltaUs] (used when a clip's start is trimmed).
   AnimatedValue shifted(int deltaUs) => !isAnimated || deltaUs == 0
       ? this
-      : AnimatedValue(value, [
-          for (final k in keyframes) k.copyWith(timeUs: k.timeUs + deltaUs),
-        ]);
+      : AnimatedValue(value, [for (final k in keyframes) k.copyWith(timeUs: k.timeUs + deltaUs)]);
 
   /// Scales keyframe times (used when clip speed changes).
   AnimatedValue scaledTime(double factor) => !isAnimated || factor == 1
       ? this
-      : AnimatedValue(value, [
-          for (final k in keyframes)
-            k.copyWith(timeUs: (k.timeUs * factor).round()),
-        ]);
+      : AnimatedValue(value, [for (final k in keyframes) k.copyWith(timeUs: (k.timeUs * factor).round())]);
 
   /// The part of the curve inside `[startUs, endUs]`, re-based to start at 0.
   ///
@@ -164,9 +135,7 @@ class AnimatedValue {
   /// exactly like the original over that range.
   AnimatedValue sliced(int startUs, int endUs) {
     if (!isAnimated) return this;
-    final inside = keyframes
-        .where((k) => k.timeUs > startUs && k.timeUs < endUs)
-        .toList();
+    final inside = keyframes.where((k) => k.timeUs > startUs && k.timeUs < endUs).toList();
     final frames = <Keyframe>[
       Keyframe(0, at(startUs), easing: _easingAt(startUs)),
       for (final k in inside) k.copyWith(timeUs: k.timeUs - startUs),
@@ -193,14 +162,9 @@ class AnimatedValue {
   static AnimatedValue fromJson(Object? json, [double fallback = 0]) {
     if (json is num) return AnimatedValue(json.toDouble());
     if (json is Map) {
-      final frames = [
-        for (final k in (json['k'] as List? ?? const []))
-          Keyframe.fromJson(k as List),
-      ]..sort((a, b) => a.timeUs.compareTo(b.timeUs));
-      return AnimatedValue(
-        (json['v'] as num?)?.toDouble() ?? fallback,
-        List.unmodifiable(frames),
-      );
+      final frames = [for (final k in (json['k'] as List? ?? const [])) Keyframe.fromJson(k as List)]
+        ..sort((a, b) => a.timeUs.compareTo(b.timeUs));
+      return AnimatedValue((json['v'] as num?)?.toDouble() ?? fallback, List.unmodifiable(frames));
     }
     return AnimatedValue(fallback);
   }
@@ -219,6 +183,5 @@ class AnimatedValue {
   int get hashCode => Object.hash(value, Object.hashAll(keyframes));
 
   @override
-  String toString() =>
-      isAnimated ? 'AnimatedValue(${keyframes.length} keys)' : '$value';
+  String toString() => isAnimated ? 'AnimatedValue(${keyframes.length} keys)' : '$value';
 }

@@ -2,9 +2,7 @@ import 'dart:convert';
 
 import '../model/project.dart';
 
-typedef ProjectMigration = Map<String, dynamic> Function(
-  Map<String, dynamic> json,
-);
+typedef ProjectMigration = Map<String, dynamic> Function(Map<String, dynamic> json);
 
 class ProjectFormatException implements Exception {
   const ProjectFormatException(this.message);
@@ -33,9 +31,8 @@ abstract final class ProjectCodec {
     'project': project.toJson(),
   };
 
-  static String encodeString(Project project, {bool pretty = false}) => pretty
-      ? const JsonEncoder.withIndent('  ').convert(encode(project))
-      : jsonEncode(encode(project));
+  static String encodeString(Project project, {bool pretty = false}) =>
+      pretty ? const JsonEncoder.withIndent('  ').convert(encode(project)) : jsonEncode(encode(project));
 
   static Project decode(Map<String, dynamic> envelope) {
     if (envelope['format'] != format) {
@@ -43,9 +40,7 @@ abstract final class ProjectCodec {
     }
     var version = (envelope['version'] as num?)?.toInt() ?? 0;
     if (version > currentVersion) {
-      throw ProjectFormatException(
-        'Project was saved by a newer version of the app (format $version)',
-      );
+      throw ProjectFormatException('Project was saved by a newer version of the app (format $version)');
     }
     var json = (envelope['project'] as Map).cast<String, dynamic>();
     while (version < currentVersion) {
@@ -59,6 +54,5 @@ abstract final class ProjectCodec {
     return Project.fromJson(json);
   }
 
-  static Project decodeString(String source) =>
-      decode((jsonDecode(source) as Map).cast<String, dynamic>());
+  static Project decodeString(String source) => decode((jsonDecode(source) as Map).cast<String, dynamic>());
 }

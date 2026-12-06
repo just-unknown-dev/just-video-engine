@@ -52,21 +52,14 @@ class BundleManifest {
     }
     final version = (json['version'] as num?)?.toInt() ?? 0;
     if (version > ProjectBundle.version) {
-      throw ProjectFormatException(
-        'Bundle was made by a newer version of the app (format $version)',
-      );
+      throw ProjectFormatException('Bundle was made by a newer version of the app (format $version)');
     }
     return BundleManifest(
       kind: json['kind'] as String? ?? ProjectBundle.projectKind,
       name: json['name'] as String? ?? 'Imported project',
       createdAtMs: (json['createdAtMs'] as num?)?.toInt() ?? 0,
-      files: {
-        for (final e in ((json['files'] as Map?) ?? const {}).entries)
-          e.key as String: e.value as String,
-      },
-      missing: [
-        for (final m in (json['missing'] as List?) ?? const []) m as String,
-      ],
+      files: {for (final e in ((json['files'] as Map?) ?? const {}).entries) e.key as String: e.value as String},
+      missing: [for (final m in (json['missing'] as List?) ?? const []) m as String],
     );
   }
 }
@@ -155,17 +148,9 @@ abstract final class ProjectBundle {
     });
 
     final zip = ZipWriter(out);
-    await zip.addBytes(
-      manifestEntry,
-      utf8.encode(
-        const JsonEncoder.withIndent('  ').convert(manifest.toJson()),
-      ),
-    );
+    await zip.addBytes(manifestEntry, utf8.encode(const JsonEncoder.withIndent('  ').convert(manifest.toJson())));
     await zip.addBytes(projectEntry, utf8.encode(jsonEncode(json)));
-    final total = sources.values.fold<int>(
-      0,
-      (sum, s) => sum + (s.length ?? 0),
-    );
+    final total = sources.values.fold<int>(0, (sum, s) => sum + (s.length ?? 0));
     var done = 0;
     for (final MapEntry(key: uri, value: s) in sources.entries) {
       await zip.addStream(
@@ -192,13 +177,10 @@ abstract final class ProjectBundle {
       throw const ProjectFormatException('Not a Just Video Editor bundle');
     }
     final manifest = BundleManifest.fromJson(
-      (jsonDecode(
-        utf8.decode(await zip.readBytes(manifestFile, maxSize: 4 << 20)),
-      ) as Map).cast<String, dynamic>(),
+      (jsonDecode(utf8.decode(await zip.readBytes(manifestFile, maxSize: 4 << 20))) as Map).cast<String, dynamic>(),
     );
-    final envelope = (jsonDecode(
-      utf8.decode(await zip.readBytes(projectFile, maxSize: 64 << 20)),
-    ) as Map).cast<String, dynamic>();
+    final envelope = (jsonDecode(utf8.decode(await zip.readBytes(projectFile, maxSize: 64 << 20))) as Map)
+        .cast<String, dynamic>();
     return BundleContents._(zip, manifest, envelope);
   }
 
@@ -210,9 +192,7 @@ abstract final class ProjectBundle {
     if (base.isEmpty) base = 'file';
     final ext = _extensionOf(last).isNotEmpty
         ? _extensionOf(last)
-        : (_extensionFor(mime).isNotEmpty
-              ? _extensionFor(mime)
-              : _extensionOf(base));
+        : (_extensionFor(mime).isNotEmpty ? _extensionFor(mime) : _extensionOf(base));
     if (ext.isNotEmpty && _extensionOf(base) != ext) base = '$base.$ext';
     return base.length > 80 ? base.substring(base.length - 80) : base;
   }
@@ -251,20 +231,13 @@ class BundleContents {
   final Map<String, dynamic> envelope;
 
   /// Total size of the bundled files.
-  int get mediaBytes =>
-      [for (final entry in manifest.files.keys) zip[entry]?.size ?? 0]
-          .fold(0, (a, b) => a + b);
+  int get mediaBytes => [for (final entry in manifest.files.keys) zip[entry]?.size ?? 0].fold(0, (a, b) => a + b);
 
   /// Stores every bundled file with [store] (which returns the URI to use
   /// for it) and returns the project as a new one with [projectId].
   Future<Project> unpack({
     required String projectId,
-    required Future<String> Function(
-      String entry,
-      Stream<List<int>> data,
-      int size,
-    )
-    store,
+    required Future<String> Function(String entry, Stream<List<int>> data, int size) store,
     String? name,
     int? nowMs,
     void Function(double progress)? onProgress,
@@ -287,8 +260,7 @@ class BundleContents {
       );
       done = before + file.size;
     }
-    final mapped = (_mapStrings(envelope, (s) => uris[s] ?? s) as Map)
-        .cast<String, dynamic>();
+    final mapped = (_mapStrings(envelope, (s) => uris[s] ?? s) as Map).cast<String, dynamic>();
     final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
     final project = (mapped['project'] as Map).cast<String, dynamic>();
     mapped['project'] = {

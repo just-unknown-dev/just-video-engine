@@ -10,8 +10,7 @@ import '../model/track.dart';
 /// All of them are pure: they take values and return new values.
 abstract final class Placement {
   /// Shortest clip the editor allows: one frame.
-  static int minDurationUs(Project project) =>
-      project.settings.frameRate.frameDurationUs;
+  static int minDurationUs(Project project) => project.settings.frameRate.frameDurationUs;
 
   /// Moves [clip]'s in-point later by [deltaUs] (negative extends its head),
   /// keeping the source frames under the rest of the clip where they were.
@@ -21,17 +20,13 @@ abstract final class Placement {
         .copyWith(
           startUs: clip.startUs + deltaUs,
           durationUs: clip.durationUs - deltaUs,
-          sourceStartUs:
-              clip.sourceStartUs +
-              (deltaUs * clip.speed / clip.rampFactor).round(),
+          sourceStartUs: clip.sourceStartUs + (deltaUs * clip.speed / clip.rampFactor).round(),
         )
         .mapAnimated((v) => v.shifted(-deltaUs));
   }
 
   static Clip withDuration(Clip clip, int durationUs) =>
-      durationUs == clip.durationUs
-      ? clip
-      : clip.copyWith(durationUs: durationUs);
+      durationUs == clip.durationUs ? clip : clip.copyWith(durationUs: durationUs);
 
   /// Splits [clip] at timeline time [atUs] into two clips that play back
   /// exactly like the original. Returns `null` if [atUs] is not inside.
@@ -41,11 +36,7 @@ abstract final class Placement {
     final ramp = clip.speedRamp;
     final cutFraction = ramp?.sourceFractionAt(local / clip.durationUs) ?? 0;
     final left = clip
-        .copyWith(
-          durationUs: local,
-          fadeOutUs: 0,
-          speedRamp: ramp?.slice(0, cutFraction),
-        )
+        .copyWith(durationUs: local, fadeOutUs: 0, speedRamp: ramp?.slice(0, cutFraction))
         .mapAnimated((v) => v.sliced(0, local));
     final right = clip
         .copyWith(
@@ -96,27 +87,19 @@ abstract final class Placement {
   static List<Clip> packOrdered(List<Clip> ordered) => Track.packClips(ordered);
 
   /// Shifts every clip starting at or after [fromUs] by [deltaUs].
-  static Track shiftFrom(
-    Track track,
-    int fromUs,
-    int deltaUs, {
-    String? exceptId,
-  }) {
+  static Track shiftFrom(Track track, int fromUs, int deltaUs, {String? exceptId}) {
     if (deltaUs == 0) return track;
     return track.copyWith(
       clips: [
         for (final c in track.clips)
-          c.id != exceptId && c.startUs >= fromUs
-              ? c.copyWith(startUs: c.startUs + deltaUs)
-              : c,
+          c.id != exceptId && c.startUs >= fromUs ? c.copyWith(startUs: c.startUs + deltaUs) : c,
       ],
     );
   }
 
   /// Puts [clip] on [track] at its own start, honouring magnetic tracks.
-  static Track place(Track track, Clip clip) => track.magnetic
-      ? insertMagnetic(track, clip, clip.startUs)
-      : overwrite(track, clip);
+  static Track place(Track track, Clip clip) =>
+      track.magnetic ? insertMagnetic(track, clip, clip.startUs) : overwrite(track, clip);
 
   static Track newTrack(TrackKind kind, {bool magnetic = false}) =>
       Track(id: newId('t'), kind: kind, magnetic: magnetic);
@@ -124,12 +107,7 @@ abstract final class Placement {
   /// Inserts a new track of [kind] into [project], directly after
   /// [nextToTrackId] when given (above it for video, below it for audio),
   /// otherwise on top of the video tracks or at the end of the audio tracks.
-  static (Project, Track) addTrack(
-    Project project,
-    TrackKind kind, {
-    String? nextToTrackId,
-    bool magnetic = false,
-  }) {
+  static (Project, Track) addTrack(Project project, TrackKind kind, {String? nextToTrackId, bool magnetic = false}) {
     final track = newTrack(kind, magnetic: magnetic);
     final tracks = List<Track>.of(project.tracks);
     var index = -1;
@@ -139,9 +117,7 @@ abstract final class Placement {
     }
     if (index < 0) {
       if (kind == TrackKind.video) {
-        final lastVideo = tracks.lastIndexWhere(
-          (t) => t.kind == TrackKind.video,
-        );
+        final lastVideo = tracks.lastIndexWhere((t) => t.kind == TrackKind.video);
         index = lastVideo + 1;
       } else {
         index = tracks.length;
@@ -177,17 +153,13 @@ abstract final class Placement {
       for (final t in project.tracks)
         if (!(ids.contains(t.id) && t.isEmpty && t.id != main)) t,
     ];
-    return kept.length == project.tracks.length
-        ? project
-        : project.copyWith(tracks: kept);
+    return kept.length == project.tracks.length ? project : project.copyWith(tracks: kept);
   }
 
   /// Makes sure the project has a magnetic main video track.
   static Project ensureMainTrack(Project project) {
     if (project.mainTrack != null) return project;
-    return project.copyWith(
-      tracks: [newTrack(TrackKind.video, magnetic: true), ...project.tracks],
-    );
+    return project.copyWith(tracks: [newTrack(TrackKind.video, magnetic: true), ...project.tracks]);
   }
 
   /// Longest timeline duration [clip] may have given its source.
@@ -195,10 +167,7 @@ abstract final class Placement {
     if (asset == null || asset.isStill || asset.durationUs <= 0) {
       return 1 << 40;
     }
-    return ((asset.durationUs - clip.sourceStartUs) *
-            clip.rampFactor /
-            clip.speed)
-        .floor();
+    return ((asset.durationUs - clip.sourceStartUs) * clip.rampFactor / clip.speed).floor();
   }
 
   /// How far the head of [clip] may be extended (as a positive amount).
@@ -217,9 +186,7 @@ abstract final class Placement {
     assetId: asset.id,
     name: asset.name,
     startUs: startUs,
-    durationUs: asset.isStill || asset.durationUs <= 0
-        ? stillDurationUs
-        : asset.durationUs,
+    durationUs: asset.isStill || asset.durationUs <= 0 ? stillDurationUs : asset.durationUs,
     volume: const AnimatedValue(1),
   );
 }

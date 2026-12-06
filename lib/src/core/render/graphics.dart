@@ -4,11 +4,7 @@ import '../model/text_content.dart';
 
 /// An app-drawn image (text, sticker) ready for engines to load.
 class RenderedGraphic {
-  const RenderedGraphic({
-    required this.uri,
-    required this.width,
-    required this.height,
-  });
+  const RenderedGraphic({required this.uri, required this.width, required this.height});
 
   final String uri;
   final int width;
@@ -24,17 +20,13 @@ abstract final class GraphicKeys {
   static String text(TextContent text, int canvasHeight, {int? characters}) =>
       'text|$canvasHeight|${characters ?? -1}|${text.renderKey}';
 
-  static String sticker(StickerContent sticker, int canvasHeight) =>
-      'sticker|$canvasHeight|${sticker.renderKey}';
+  static String sticker(StickerContent sticker, int canvasHeight) => 'sticker|$canvasHeight|${sticker.renderKey}';
 
   /// Character counts shown by successive typewriter steps (the full text
   /// follows the last step).
   static List<int> typewriterSteps(int length) {
     if (length <= 1) return const [];
     final steps = math.min(length - 1, 24);
-    return [
-      for (var i = 1; i <= steps; i++)
-        (length * i / (steps + 1)).round().clamp(1, length - 1),
-    ];
+    return [for (var i = 1; i <= steps; i++) (length * i / (steps + 1)).round().clamp(1, length - 1)];
   }
 }

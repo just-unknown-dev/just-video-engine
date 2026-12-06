@@ -10,8 +10,6 @@ int _counter = 0;
 String newId([String prefix = '']) {
   final time = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
   _counter = (_counter + 1) % 1296;
-  final tail =
-      _counter.toRadixString(36).padLeft(2, '0') +
-      _random.nextInt(1296).toRadixString(36).padLeft(2, '0');
+  final tail = _counter.toRadixString(36).padLeft(2, '0') + _random.nextInt(1296).toRadixString(36).padLeft(2, '0');
   return prefix.isEmpty ? '${time}_$tail' : '${prefix}_${time}_$tail';
 }

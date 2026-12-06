@@ -57,9 +57,7 @@ class SetSpeedRamp extends EditCommand {
     if (asset == null || asset.isStill) return project;
     final source = clip.sourceDurationUs;
     final updated = clip.copyWith(speedRamp: ramp);
-    final newDuration = updated
-        .timelineDurationFor(source)
-        .clamp(Placement.minDurationUs(project), 1 << 40);
+    final newDuration = updated.timelineDurationFor(source).clamp(Placement.minDurationUs(project), 1 << 40);
     final scaled = updated
         .copyWith(durationUs: newDuration)
         .mapAnimated((v) => v.scaledTime(newDuration / clip.durationUs));
@@ -67,12 +65,7 @@ class SetSpeedRamp extends EditCommand {
     return project.updateTrack(ref.track.id, (t) {
       final clips = [for (final c in t.clips) c.id == clipId ? scaled : c];
       if (t.magnetic) return t.copyWith(clips: Placement.packOrdered(clips));
-      return Placement.shiftFrom(
-        t.copyWith(clips: clips),
-        clip.endUs,
-        delta,
-        exceptId: clipId,
-      );
+      return Placement.shiftFrom(t.copyWith(clips: clips), clip.endUs, delta, exceptId: clipId);
     });
   }
 }
@@ -110,12 +103,7 @@ class DetachAudio extends EditCommand {
       fadeOutUs: clip.fadeOutUs,
     );
     var p = project.updateClip(clipId, (c) => c.copyWith(muted: true));
-    var track = Placement.freeTrack(
-      p,
-      TrackKind.audio,
-      audio.startUs,
-      audio.endUs,
-    );
+    var track = Placement.freeTrack(p, TrackKind.audio, audio.startUs, audio.endUs);
     if (track == null) {
       final (next, created) = Placement.addTrack(p, TrackKind.audio);
       p = next;
@@ -172,8 +160,7 @@ class RollEdit extends EditCommand {
     final minDur = Placement.minDurationUs(project);
     final lo = [
       left.startUs + minDur,
-      right.startUs -
-          Placement.maxHeadExtensionUs(right, project.assetOf(right)),
+      right.startUs - Placement.maxHeadExtensionUs(right, project.assetOf(right)),
     ].reduce((a, b) => a > b ? a : b);
     final hi = [
       right.endUs - minDur,
@@ -217,11 +204,7 @@ class ClipboardContent {
     for (final track in project.tracks) {
       for (final clip in track.clips) {
         if (!clipIds.contains(clip.id)) continue;
-        clips.add((
-          clip: clip,
-          kind: track.kind,
-          fromMain: track.id == project.mainTrack?.id,
-        ));
+        clips.add((clip: clip, kind: track.kind, fromMain: track.id == project.mainTrack?.id));
         final asset = project.assetOf(clip);
         if (asset != null) assets[asset.id] = asset;
       }
@@ -236,8 +219,7 @@ class ClipboardContent {
 /// Main-track clips are inserted into the main track; everything else goes on
 /// free tracks of the same kind.
 class PasteClips extends EditCommand {
-  PasteClips(this.content, this.atUs)
-    : newIds = [for (final _ in content.clips) newId('c')];
+  PasteClips(this.content, this.atUs) : newIds = [for (final _ in content.clips) newId('c')];
 
   final ClipboardContent content;
   final int atUs;
@@ -249,31 +231,21 @@ class PasteClips extends EditCommand {
   @override
   Project apply(Project project) {
     if (content.isEmpty) return project;
-    var p = Placement.ensureMainTrack(
-      project.copyWith(assets: {...content.assets, ...project.assets}),
-    );
+    var p = Placement.ensureMainTrack(project.copyWith(assets: {...content.assets, ...project.assets}));
     final origin = content.clips.first.clip.startUs;
     var mainCursor = atUs;
     for (var i = 0; i < content.clips.length; i++) {
       final entry = content.clips[i];
       final offset = entry.clip.startUs - origin;
       if (entry.fromMain && entry.kind == TrackKind.video) {
-        final clip = entry.clip.copyWith(
-          id: newIds[i],
-          startUs: mainCursor,
-          transitionIn: null,
-        );
+        final clip = entry.clip.copyWith(id: newIds[i], startUs: mainCursor, transitionIn: null);
         final main = p.mainTrack!;
         final placed = Placement.place(main, clip);
         p = p.updateTrack(main.id, (_) => placed);
         mainCursor = placed.clips.firstWhere((c) => c.id == clip.id).endUs;
         continue;
       }
-      final clip = entry.clip.copyWith(
-        id: newIds[i],
-        startUs: atUs + offset,
-        transitionIn: null,
-      );
+      final clip = entry.clip.copyWith(id: newIds[i], startUs: atUs + offset, transitionIn: null);
       var track = Placement.freeTrack(p, entry.kind, clip.startUs, clip.endUs);
       if (track == null) {
         final (next, created) = Placement.addTrack(p, entry.kind);
@@ -289,13 +261,9 @@ class PasteClips extends EditCommand {
 /// Splits a clip at [atUs] and inserts a still of that frame between the
 /// halves. [still] is an image asset the engine extracted.
 class InsertFreezeFrame extends EditCommand {
-  InsertFreezeFrame(
-    this.clipId,
-    this.atUs,
-    this.still, {
-    this.durationUs = 2 * usPerSecond,
-  }) : freezeClipId = newId('c'),
-       _split = SplitClip(clipId, atUs);
+  InsertFreezeFrame(this.clipId, this.atUs, this.still, {this.durationUs = 2 * usPerSecond})
+    : freezeClipId = newId('c'),
+      _split = SplitClip(clipId, atUs);
 
   final String clipId;
   final int atUs;
@@ -321,9 +289,7 @@ class InsertFreezeFrame extends EditCommand {
       name: 'Freeze frame',
       startUs: atUs,
       durationUs: durationUs,
-      transform: original.transform.mapValues(
-        (v) => v.clearKeyframes(original.localTime(atUs)),
-      ),
+      transform: original.transform.mapValues((v) => v.clearKeyframes(original.localTime(atUs))),
       crop: original.crop,
       effects: original.effects,
     );
@@ -335,9 +301,7 @@ class InsertFreezeFrame extends EditCommand {
       final leftIndex = clips.indexWhere((c) => c.id == clipId);
       if (t.magnetic) {
         // After the left half (or after the clip when the cut was at an edge).
-        final insertAt = splitHappened || atUs >= original.endUs - 1
-            ? leftIndex + 1
-            : leftIndex;
+        final insertAt = splitHappened || atUs >= original.endUs - 1 ? leftIndex + 1 : leftIndex;
         clips.insert(insertAt, freeze);
         return t.copyWith(clips: Placement.packOrdered(clips));
       }

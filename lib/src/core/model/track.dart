@@ -8,8 +8,7 @@ enum TrackKind {
   /// Holds audio-only clips.
   audio;
 
-  static TrackKind fromName(Object? name) =>
-      TrackKind.values.firstWhere((k) => k.name == name, orElse: () => video);
+  static TrackKind fromName(Object? name) => TrackKind.values.firstWhere((k) => k.name == name, orElse: () => video);
 }
 
 /// A row of non-overlapping clips, kept sorted by start time.
@@ -24,9 +23,7 @@ class Track {
     this.locked = false,
     this.magnetic = false,
     this.volume = 1,
-  }) : clips = List.unmodifiable(
-         [...clips]..sort((a, b) => a.startUs.compareTo(b.startUs)),
-       );
+  }) : clips = List.unmodifiable([...clips]..sort((a, b) => a.startUs.compareTo(b.startUs)));
 
   final String id;
   final TrackKind kind;
@@ -112,11 +109,7 @@ class Track {
           clip = clip.copyWith(transitionIn: null);
         } else {
           final prev = out.last;
-          final limit = [
-            t.durationUs,
-            prev.durationUs ~/ 2,
-            clip.durationUs ~/ 2,
-          ].reduce((a, b) => a < b ? a : b);
+          final limit = [t.durationUs, prev.durationUs ~/ 2, clip.durationUs ~/ 2].reduce((a, b) => a < b ? a : b);
           if (limit < 1000) {
             clip = clip.copyWith(transitionIn: null);
           } else {
@@ -156,9 +149,6 @@ class Track {
     locked: json['locked'] as bool? ?? false,
     magnetic: json['magnetic'] as bool? ?? false,
     volume: (json['volume'] as num?)?.toDouble() ?? 1,
-    clips: [
-      for (final c in (json['clips'] as List? ?? const []))
-        Clip.fromJson((c as Map).cast<String, dynamic>()),
-    ],
+    clips: [for (final c in (json['clips'] as List? ?? const [])) Clip.fromJson((c as Map).cast<String, dynamic>())],
   );
 }

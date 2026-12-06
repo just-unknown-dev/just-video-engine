@@ -10,19 +10,15 @@ void main() {
       final p = UpdateClip(
         ids[1],
         (c) => c.copyWith(
-          mask: ClipMask.preset(MaskShape.heart)
-              .copyWith(invert: true, feather: const AnimatedValue(0.3)),
+          mask: ClipMask.preset(MaskShape.heart).copyWith(invert: true, feather: const AnimatedValue(0.3)),
           blend: LayerBlend.screen,
           effects: [
-            EffectCatalog.lut
-                .create('e1')
-                .copyWith(resource: 'asset:assets/luts/film.cube'),
+            EffectCatalog.lut.create('e1').copyWith(resource: 'asset:assets/luts/film.cube'),
             EffectCatalog.chromaKey.create('e2'),
           ],
         ),
       ).apply(project);
-      final decoded = ProjectCodec.decodeString(ProjectCodec.encodeString(p))
-          .clipById(ids[1])!;
+      final decoded = ProjectCodec.decodeString(ProjectCodec.encodeString(p)).clipById(ids[1])!;
       expect(decoded.mask!.shape, MaskShape.heart);
       expect(decoded.mask!.invert, isTrue);
       expect(decoded.mask!.feather.value, 0.3);
@@ -42,9 +38,7 @@ void main() {
         id: 'c',
         startUs: 0,
         durationUs: 4 * s,
-        mask: const ClipMask().copyWith(
-          x: const AnimatedValue(0).setKeyframe(2 * s, 0.5),
-        ),
+        mask: const ClipMask().copyWith(x: const AnimatedValue(0).setKeyframe(2 * s, 0.5)),
       );
       final shifted = clip.mapAnimated((v) => v.shifted(-s));
       expect(shifted.mask!.x.keyframes.single.timeUs, s);
@@ -70,10 +64,7 @@ void main() {
       expect(p.findClip(add.clipId)!.track.magnetic, isFalse);
       expect(RenderPlan.compile(p).videoLayers.length, 1);
 
-      p = UpdateClip(
-        add.clipId,
-        (c) => c.copyWith(effects: [EffectCatalog.vibrance.create('v')]),
-      ).apply(p);
+      p = UpdateClip(add.clipId, (c) => c.copyWith(effects: [EffectCatalog.vibrance.create('v')])).apply(p);
       final plan = RenderPlan.compile(p);
       final adj = plan.videoLayers.last.segments.single;
       expect(adj.kind, SegmentKind.adjustment);
@@ -81,44 +72,41 @@ void main() {
       expect(adj.toJson()['kind'], 'adjustment');
     });
 
-    test(
-      'segments carry mask, blend and HDR transfer; LUTs need a resource',
-      () {
-        const hdr = MediaAsset(
-          id: 'h',
-          uri: 'content://media/h',
-          name: 'h.mp4',
-          kind: MediaKind.video,
-          durationUs: 5 * s,
-          width: 3840,
-          height: 2160,
-          hasVideo: true,
-          colorTransfer: 'hlg',
-        );
-        final add = AddMedia([hdr], atUs: 0);
-        var p = add.apply(emptyProject());
-        final id = add.clipIds.single;
-        p = UpdateClip(
-          id,
-          (c) => c.copyWith(
-            mask: const ClipMask(),
-            blend: LayerBlend.multiply,
-            effects: [EffectCatalog.lut.create('no-resource')],
-          ),
-        ).apply(p);
-        final plan = RenderPlan.compile(p);
-        final seg = plan.videoLayers.single.segments.single;
-        expect(seg.mask, isNotNull);
-        expect(seg.blend, LayerBlend.multiply);
-        expect(seg.effects, isEmpty, reason: 'a LUT without a file is skipped');
-        expect(seg.colorTransfer, 'hlg');
-        expect(plan.hdrTransfer, 'hlg');
-        final json = seg.toJson();
-        expect(json['blend'], 'multiply');
-        expect((json['mask'] as Map)['shape'], 'circle');
-        expect(json['colorTransfer'], 'hlg');
-      },
-    );
+    test('segments carry mask, blend and HDR transfer; LUTs need a resource', () {
+      const hdr = MediaAsset(
+        id: 'h',
+        uri: 'content://media/h',
+        name: 'h.mp4',
+        kind: MediaKind.video,
+        durationUs: 5 * s,
+        width: 3840,
+        height: 2160,
+        hasVideo: true,
+        colorTransfer: 'hlg',
+      );
+      final add = AddMedia([hdr], atUs: 0);
+      var p = add.apply(emptyProject());
+      final id = add.clipIds.single;
+      p = UpdateClip(
+        id,
+        (c) => c.copyWith(
+          mask: const ClipMask(),
+          blend: LayerBlend.multiply,
+          effects: [EffectCatalog.lut.create('no-resource')],
+        ),
+      ).apply(p);
+      final plan = RenderPlan.compile(p);
+      final seg = plan.videoLayers.single.segments.single;
+      expect(seg.mask, isNotNull);
+      expect(seg.blend, LayerBlend.multiply);
+      expect(seg.effects, isEmpty, reason: 'a LUT without a file is skipped');
+      expect(seg.colorTransfer, 'hlg');
+      expect(plan.hdrTransfer, 'hlg');
+      final json = seg.toJson();
+      expect(json['blend'], 'multiply');
+      expect((json['mask'] as Map)['shape'], 'circle');
+      expect(json['colorTransfer'], 'hlg');
+    });
   });
 
   group('Colour tables', () {
@@ -141,10 +129,7 @@ void main() {
 
     test('malformed cubes are rejected', () {
       expect(() => CubeLut.parse('0 0 0'), throwsFormatException);
-      expect(
-        () => CubeLut.parse('LUT_3D_SIZE 2\n0 0 0'),
-        throwsFormatException,
-      );
+      expect(() => CubeLut.parse('LUT_3D_SIZE 2\n0 0 0'), throwsFormatException);
       expect(() => CubeLut.parse('LUT_1D_SIZE 4'), throwsFormatException);
     });
 

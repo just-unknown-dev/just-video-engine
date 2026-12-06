@@ -7,31 +7,18 @@ void main() {
   group('Transitions', () {
     test('overlap the previous clip and shorten the timeline', () {
       final (:project, :ids) = mainTrackProject();
-      final p = SetTransition(
-        ids[1],
-        const Transition(TransitionType.dissolve, s),
-      ).apply(project);
+      final p = SetTransition(ids[1], const Transition(TransitionType.dissolve, s)).apply(project);
       expect(spans(p.mainTrack!), [(0, 4000), (3000, 9000), (9000, 14000)]);
       expect(p.durationUs, 14 * s);
     });
 
-    test(
-      'are clamped to half of either neighbour and dropped on the first clip',
-      () {
-        final (:project, :ids) = mainTrackProject();
-        var p = SetTransition(
-          ids[1],
-          const Transition(TransitionType.dissolve, 10 * s),
-        ).apply(project);
-        expect(
-          p.clipById(ids[1])!.transitionIn!.durationUs,
-          2 * s,
-          reason: 'clip a is 4s long',
-        );
-        p = DeleteClips({ids[0]}).apply(p);
-        expect(p.clipById(ids[1])!.transitionIn, isNull);
-      },
-    );
+    test('are clamped to half of either neighbour and dropped on the first clip', () {
+      final (:project, :ids) = mainTrackProject();
+      var p = SetTransition(ids[1], const Transition(TransitionType.dissolve, 10 * s)).apply(project);
+      expect(p.clipById(ids[1])!.transitionIn!.durationUs, 2 * s, reason: 'clip a is 4s long');
+      p = DeleteClips({ids[0]}).apply(p);
+      expect(p.clipById(ids[1])!.transitionIn, isNull);
+    });
 
     test('apply to all cuts', () {
       final (:project, :ids) = mainTrackProject();
@@ -44,48 +31,31 @@ void main() {
       expect(p.durationUs, 14 * s);
     });
 
-    test(
-      'render clips back to back with only overlap tails on a second layer',
-      () {
-        final (:project, :ids) = mainTrackProject(); // a 4 s, b 6 s, c 5 s
-        final p = SetTransition(
-          ids[0],
-          const Transition(TransitionType.dissolve, s),
-          applyToAll: true,
-        ).apply(project);
-        final plan = RenderPlan.compile(p);
-        expect(plan.videoLayers.length, 2);
-        final base = plan.videoLayers[0].segments;
-        final tails = plan.videoLayers[1].segments;
-        // Packed: a 0-4, b 3-9, c 8-13.
-        expect(
-          [
-            for (final x in base)
-              (x.clipId, x.startUs ~/ 1000, x.endUs ~/ 1000),
-          ],
-          [(ids[0], 0, 3000), (ids[1], 3000, 8000), (ids[2], 8000, 13000)],
-        );
-        expect(
-          [
-            for (final x in tails)
-              (x.clipId, x.startUs ~/ 1000, x.endUs ~/ 1000),
-          ],
-          [(ids[0], 3000, 4000), (ids[1], 8000, 9000)],
-        );
-        // Tails continue their clip's source and fade out on top.
-        expect(tails.first.sourceStartUs, 3 * s);
-        expect(tails.first.transitionOut!.onTop, isTrue);
-        expect(tails.first.transitionIn, isNull);
-        expect(base[1].transitionIn!.onTop, isFalse);
-        expect(base[1].transitionIn!.durationUs, s);
-        expect(
-          base[0].transitionOut,
-          isNull,
-          reason: 'the head ends where the tail takes over',
-        );
-        expect(base[1].sourceDurationUs, 5 * s);
-      },
-    );
+    test('render clips back to back with only overlap tails on a second layer', () {
+      final (:project, :ids) = mainTrackProject(); // a 4 s, b 6 s, c 5 s
+      final p = SetTransition(ids[0], const Transition(TransitionType.dissolve, s), applyToAll: true).apply(project);
+      final plan = RenderPlan.compile(p);
+      expect(plan.videoLayers.length, 2);
+      final base = plan.videoLayers[0].segments;
+      final tails = plan.videoLayers[1].segments;
+      // Packed: a 0-4, b 3-9, c 8-13.
+      expect(
+        [for (final x in base) (x.clipId, x.startUs ~/ 1000, x.endUs ~/ 1000)],
+        [(ids[0], 0, 3000), (ids[1], 3000, 8000), (ids[2], 8000, 13000)],
+      );
+      expect(
+        [for (final x in tails) (x.clipId, x.startUs ~/ 1000, x.endUs ~/ 1000)],
+        [(ids[0], 3000, 4000), (ids[1], 8000, 9000)],
+      );
+      // Tails continue their clip's source and fade out on top.
+      expect(tails.first.sourceStartUs, 3 * s);
+      expect(tails.first.transitionOut!.onTop, isTrue);
+      expect(tails.first.transitionIn, isNull);
+      expect(base[1].transitionIn!.onTop, isFalse);
+      expect(base[1].transitionIn!.durationUs, s);
+      expect(base[0].transitionOut, isNull, reason: 'the head ends where the tail takes over');
+      expect(base[1].sourceDurationUs, 5 * s);
+    });
   });
 
   group('Speed ramps', () {
@@ -119,10 +89,7 @@ void main() {
     test('reversed curve mirrors positions', () {
       final ramp = SpeedRamp(const [SpeedPoint(0, 2), SpeedPoint(0.25, 0.5)]);
       final r = ramp.reversed();
-      expect(r.points.map((p) => (p.position, p.rate)), [
-        (0.0, 0.5),
-        (0.75, 2.0),
-      ]);
+      expect(r.points.map((p) => (p.position, p.rate)), [(0.0, 0.5), (0.75, 2.0)]);
       expect(r.timeFactor, closeTo(ramp.timeFactor, 1e-9));
     });
   });
@@ -142,34 +109,19 @@ void main() {
 
   test('SlipClip shifts the source inside its bounds', () {
     final (:project, :ids) = mainTrackProject();
-    var p = TrimClip(
-      ids[1],
-      TrimEdge.end,
-      7 * s,
-    ).apply(project); // b uses 3s of 6s
+    var p = TrimClip(ids[1], TrimEdge.end, 7 * s).apply(project); // b uses 3s of 6s
     p = SlipClip(ids[1], 2 * s).apply(p);
     expect(p.clipById(ids[1])!.sourceStartUs, 2 * s);
     p = SlipClip(ids[1], 99 * s).apply(p);
     expect(p.clipById(ids[1])!.sourceStartUs, 3 * s);
-    expect(
-      p.clipById(ids[1])!.startUs,
-      4 * s,
-      reason: 'timeline position unchanged',
-    );
+    expect(p.clipById(ids[1])!.startUs, 4 * s, reason: 'timeline position unchanged');
   });
 
   test('RollEdit moves a cut within available media', () {
     final (:project, :ids) = mainTrackProject();
-    var p = TrimClip(
-      ids[0],
-      TrimEdge.end,
-      3 * s,
-    ).apply(project); // a: 0..3 (1s spare)
+    var p = TrimClip(ids[0], TrimEdge.end, 3 * s).apply(project); // a: 0..3 (1s spare)
     p = RollEdit(ids[0], 5 * s).apply(p);
-    expect(spans(p.mainTrack!).take(2), [
-      (0, 4000),
-      (4000, 9000),
-    ], reason: 'a only has 4s of media');
+    expect(spans(p.mainTrack!).take(2), [(0, 4000), (4000, 9000)], reason: 'a only has 4s of media');
     expect(p.clipById(ids[1])!.sourceStartUs, s);
   });
 
@@ -191,13 +143,7 @@ void main() {
     final main = p.mainTrack!;
     expect(main.clips.length, 5);
     expect(main.clips[2].id, freeze.freezeClipId);
-    expect(spans(main), [
-      (0, 4000),
-      (4000, 6000),
-      (6000, 8000),
-      (8000, 12000),
-      (12000, 17000),
-    ]);
+    expect(spans(main), [(0, 4000), (4000, 6000), (6000, 8000), (8000, 12000), (12000, 17000)]);
   });
 
   test('ReverseClip swaps the asset and back again', () {
@@ -216,15 +162,9 @@ void main() {
 
   test('crop and transitions survive a save round trip', () {
     final (:project, :ids) = mainTrackProject();
-    var p = SetTransition(
-      ids[1],
-      const Transition(TransitionType.zoomIn, 400000),
-    ).apply(project);
+    var p = SetTransition(ids[1], const Transition(TransitionType.zoomIn, 400000)).apply(project);
     p = SetSpeedRamp(ids[2], SpeedRamp.hero).apply(p);
-    p = UpdateClip(
-      ids[0],
-      (c) => c.copyWith(crop: const CropRect(left: 0.1, top: 0.2)),
-    ).apply(p);
+    p = UpdateClip(ids[0], (c) => c.copyWith(crop: const CropRect(left: 0.1, top: 0.2))).apply(p);
     final decoded = ProjectCodec.decodeString(ProjectCodec.encodeString(p));
     expect(ProjectCodec.encodeString(decoded), ProjectCodec.encodeString(p));
     expect(decoded.clipById(ids[1])!.transitionIn!.type, TransitionType.zoomIn);

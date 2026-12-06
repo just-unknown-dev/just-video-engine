@@ -11,8 +11,7 @@ class SpeedPoint {
   List<double> toJson() => [position, rate];
 
   @override
-  bool operator ==(Object other) =>
-      other is SpeedPoint && other.position == position && other.rate == rate;
+  bool operator ==(Object other) => other is SpeedPoint && other.position == position && other.rate == rate;
 
   @override
   int get hashCode => Object.hash(position, rate);
@@ -24,8 +23,7 @@ class SpeedPoint {
 /// sampled into enough steps. Positions are relative, so trimming a clip
 /// stretches its ramp with it.
 class SpeedRamp {
-  SpeedRamp(List<SpeedPoint> points, {this.name = 'Custom'})
-    : points = List.unmodifiable(_normalise(points));
+  SpeedRamp(List<SpeedPoint> points, {this.name = 'Custom'}) : points = List.unmodifiable(_normalise(points));
 
   final String name;
 
@@ -94,8 +92,7 @@ class SpeedRamp {
       final start = points[i].position;
       final end = _end(i);
       if (f <= end) {
-        return (elapsed + (f.clamp(start, end) - start) / points[i].rate) /
-            total;
+        return (elapsed + (f.clamp(start, end) - start) / points[i].rate) / total;
       }
       elapsed += (end - start) / points[i].rate;
     }
@@ -156,29 +153,17 @@ class SpeedRamp {
   // Presets, sampled from smooth curves.
   // ---------------------------------------------------------------------------
 
-  static SpeedRamp _sample(
-    String name,
-    double Function(double x) curve, {
-    int steps = 16,
-  }) => SpeedRamp([
-    for (var i = 0; i < steps; i++)
-      SpeedPoint(i / steps, curve((i + 0.5) / steps)),
-  ], name: name);
+  static SpeedRamp _sample(String name, double Function(double x) curve, {int steps = 16}) =>
+      SpeedRamp([for (var i = 0; i < steps; i++) SpeedPoint(i / steps, curve((i + 0.5) / steps))], name: name);
 
   /// Slow in the middle, fast at both ends.
-  static final montage = _sample(
-    'Montage',
-    (x) => 0.4 + 2.6 * math.pow((x - 0.5).abs() * 2, 1.6),
-  );
+  static final montage = _sample('Montage', (x) => 0.4 + 2.6 * math.pow((x - 0.5).abs() * 2, 1.6));
 
   /// Fast, dramatic slow-motion moment, fast again.
   static final hero = _sample('Hero', (x) => x < 0.35 || x > 0.65 ? 3.0 : 0.3);
 
   /// Gradual slow-down to a near freeze and back.
-  static final bullet = _sample(
-    'Bullet',
-    (x) => 0.15 + 2.85 * math.pow((x - 0.5).abs() * 2, 2.2),
-  );
+  static final bullet = _sample('Bullet', (x) => 0.15 + 2.85 * math.pow((x - 0.5).abs() * 2, 2.2));
 
   /// Speeds up at the start.
   static final flashIn = _sample('Flash in', (x) => 4 - 3.4 * x);
@@ -187,11 +172,7 @@ class SpeedRamp {
   static final flashOut = _sample('Flash out', (x) => 0.6 + 3.4 * x);
 
   /// Normal, then a fast skip, then normal.
-  static final jumpCut = SpeedRamp(const [
-    SpeedPoint(0, 1),
-    SpeedPoint(0.4, 6),
-    SpeedPoint(0.6, 1),
-  ], name: 'Jump cut');
+  static final jumpCut = SpeedRamp(const [SpeedPoint(0, 1), SpeedPoint(0.4, 6), SpeedPoint(0.6, 1)], name: 'Jump cut');
 
   static final presets = [montage, hero, bullet, jumpCut, flashIn, flashOut];
 }

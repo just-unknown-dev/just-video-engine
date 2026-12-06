@@ -1,11 +1,6 @@
 /// Inset crop of the source frame, as fractions of its width/height.
 class CropRect {
-  const CropRect({
-    this.left = 0,
-    this.top = 0,
-    this.right = 0,
-    this.bottom = 0,
-  });
+  const CropRect({this.left = 0, this.top = 0, this.right = 0, this.bottom = 0});
 
   static const none = CropRect();
 
@@ -20,12 +15,7 @@ class CropRect {
   double get widthFactor => (1 - left - right).clamp(0.05, 1.0);
   double get heightFactor => (1 - top - bottom).clamp(0.05, 1.0);
 
-  CropRect copyWith({
-    double? left,
-    double? top,
-    double? right,
-    double? bottom,
-  }) => CropRect(
+  CropRect copyWith({double? left, double? top, double? right, double? bottom}) => CropRect(
     left: left ?? this.left,
     top: top ?? this.top,
     right: right ?? this.right,
@@ -42,11 +32,7 @@ class CropRect {
 
   @override
   bool operator ==(Object other) =>
-      other is CropRect &&
-      other.left == left &&
-      other.top == top &&
-      other.right == right &&
-      other.bottom == bottom;
+      other is CropRect && other.left == left && other.top == top && other.right == right && other.bottom == bottom;
 
   @override
   int get hashCode => Object.hash(left, top, right, bottom);
@@ -59,15 +45,8 @@ class ReversedFrom {
   final String assetId;
   final int sourceStartUs;
 
-  Map<String, Object?> toJson() => {
-    'assetId': assetId,
-    'sourceStartUs': sourceStartUs,
-  };
+  Map<String, Object?> toJson() => {'assetId': assetId, 'sourceStartUs': sourceStartUs};
 
-  static ReversedFrom? fromJson(Object? json) => json is Map
-      ? ReversedFrom(
-          json['assetId'] as String,
-          (json['sourceStartUs'] as num).toInt(),
-        )
-      : null;
+  static ReversedFrom? fromJson(Object? json) =>
+      json is Map ? ReversedFrom(json['assetId'] as String, (json['sourceStartUs'] as num).toInt()) : null;
 }

@@ -8,8 +8,8 @@ enum TextAlignment {
   center,
   right;
 
-  static TextAlignment fromName(Object? name) => TextAlignment.values
-      .firstWhere((a) => a.name == name, orElse: () => center);
+  static TextAlignment fromName(Object? name) =>
+      TextAlignment.values.firstWhere((a) => a.name == name, orElse: () => center);
 }
 
 /// Entrance / exit / loop animations for text and stickers.
@@ -29,8 +29,8 @@ enum TextAnimation {
 
   final String label;
 
-  static TextAnimation fromName(Object? name) => TextAnimation.values
-      .firstWhere((a) => a.name == name, orElse: () => none);
+  static TextAnimation fromName(Object? name) =>
+      TextAnimation.values.firstWhere((a) => a.name == name, orElse: () => none);
 }
 
 class TextContent {
@@ -188,29 +188,12 @@ class TextContent {
   static const presets = <String, TextContent>{
     'Classic': TextContent(),
     'Outline': TextContent(strokeWidth: 0.12, shadow: false),
-    'Label': TextContent(
-      color: 0xFF111111,
-      backgroundColor: 0xFFFFFFFF,
-      shadow: false,
-    ),
-    'Neon': TextContent(
-      color: 0xFF39FF14,
-      fontFamily: 'sans-serif-condensed',
-      shadow: true,
-    ),
+    'Label': TextContent(color: 0xFF111111, backgroundColor: 0xFFFFFFFF, shadow: false),
+    'Neon': TextContent(color: 0xFF39FF14, fontFamily: 'sans-serif-condensed', shadow: true),
     'Serif': TextContent(fontFamily: 'serif', bold: false, italic: true),
-    'Mono': TextContent(
-      fontFamily: 'monospace',
-      color: 0xFFFFD54F,
-      bold: false,
-    ),
+    'Mono': TextContent(fontFamily: 'monospace', color: 0xFFFFD54F, bold: false),
     'Script': TextContent(fontFamily: 'cursive', bold: false, fontSize: 0.075),
-    'Caption': TextContent(
-      fontSize: 0.04,
-      backgroundColor: 0x99000000,
-      shadow: false,
-      bold: false,
-    ),
+    'Caption': TextContent(fontSize: 0.04, backgroundColor: 0x99000000, shadow: false, bold: false),
   };
 }
 
@@ -225,21 +208,14 @@ enum StickerShape {
   star,
   arrow;
 
-  static StickerShape fromName(Object? name) => StickerShape.values.firstWhere(
-    (s) => s.name == name,
-    orElse: () => circle,
-  );
+  static StickerShape fromName(Object? name) =>
+      StickerShape.values.firstWhere((s) => s.name == name, orElse: () => circle);
 }
 
 class StickerContent {
-  const StickerContent.emoji(this.value)
-    : kind = StickerKind.emoji,
-      shape = StickerShape.circle,
-      color = 0xFFFFFFFF;
+  const StickerContent.emoji(this.value) : kind = StickerKind.emoji, shape = StickerShape.circle, color = 0xFFFFFFFF;
 
-  const StickerContent.shape(this.shape, {this.color = 0xFFFFFFFF})
-    : kind = StickerKind.shape,
-      value = '';
+  const StickerContent.shape(this.shape, {this.color = 0xFFFFFFFF}) : kind = StickerKind.shape, value = '';
 
   final StickerKind kind;
 

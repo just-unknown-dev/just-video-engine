@@ -18,8 +18,8 @@ enum TransitionType {
 
   final String label;
 
-  static TransitionType fromName(Object? name) => TransitionType.values
-      .firstWhere((t) => t.name == name, orElse: () => TransitionType.dissolve);
+  static TransitionType fromName(Object? name) =>
+      TransitionType.values.firstWhere((t) => t.name == name, orElse: () => TransitionType.dissolve);
 }
 
 class Transition {
@@ -34,10 +34,7 @@ class Transition {
   Transition copyWith({TransitionType? type, int? durationUs}) =>
       Transition(type ?? this.type, durationUs ?? this.durationUs);
 
-  Map<String, Object?> toJson() => {
-    'type': type.name,
-    'durationUs': durationUs,
-  };
+  Map<String, Object?> toJson() => {'type': type.name, 'durationUs': durationUs};
 
   static Transition? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -48,10 +45,7 @@ class Transition {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is Transition &&
-      other.type == type &&
-      other.durationUs == durationUs;
+  bool operator ==(Object other) => other is Transition && other.type == type && other.durationUs == durationUs;
 
   @override
   int get hashCode => Object.hash(type, durationUs);

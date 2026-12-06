@@ -56,8 +56,7 @@ abstract final class SilenceDetector {
 /// Removes timeline ranges from a clip: it is split around each range and the
 /// pieces inside are deleted; the track closes up behind them.
 class CutRanges extends EditCommand {
-  CutRanges(this.clipId, List<(int, int)> ranges)
-    : ranges = List.unmodifiable(ranges);
+  CutRanges(this.clipId, List<(int, int)> ranges) : ranges = List.unmodifiable(ranges);
 
   final String clipId;
 
@@ -74,8 +73,7 @@ class CutRanges extends EditCommand {
     final minDur = Placement.minDurationUs(project);
     final sorted = [
       for (final (a, b) in ranges)
-        if (b - a >= minDur)
-          (math.max(a, ref.clip.startUs), math.min(b, ref.clip.endUs)),
+        if (b - a >= minDur) (math.max(a, ref.clip.startUs), math.min(b, ref.clip.endUs)),
     ]..sort((x, y) => y.$1.compareTo(x.$1));
 
     var p = project;
@@ -129,12 +127,7 @@ typedef CaptionCue = ({int startUs, int endUs, String text});
 
 /// Adds captions as text clips on a new track above everything.
 class AddCaptions extends EditCommand {
-  AddCaptions(
-    this.cues, {
-    this.style = captionStyle,
-    this.maxWords = 7,
-    this.y = 0.62,
-  });
+  AddCaptions(this.cues, {this.style = captionStyle, this.maxWords = 7, this.y = 0.62});
 
   final List<CaptionCue> cues;
   final TextContent style;
@@ -158,11 +151,7 @@ class AddCaptions extends EditCommand {
 
   /// Splits a phrase into chunks of up to [maxWords], timed by length.
   static List<CaptionCue> chunk(CaptionCue cue, int maxWords) {
-    final words = cue.text
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .toList();
+    final words = cue.text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.length <= maxWords) return [cue];
     final parts = <String>[];
     final count = (words.length / maxWords).ceil();
@@ -174,9 +163,7 @@ class AddCaptions extends EditCommand {
     final out = <CaptionCue>[];
     var t = cue.startUs;
     for (var i = 0; i < parts.length; i++) {
-      final end = i == parts.length - 1
-          ? cue.endUs
-          : t + ((cue.endUs - cue.startUs) * parts[i].length / total).round();
+      final end = i == parts.length - 1 ? cue.endUs : t + ((cue.endUs - cue.startUs) * parts[i].length / total).round();
       out.add((startUs: t, endUs: end, text: parts[i]));
       t = end;
     }
@@ -185,8 +172,7 @@ class AddCaptions extends EditCommand {
 
   @override
   Project apply(Project project) {
-    final chunks = [for (final c in cues) ...chunk(c, maxWords)]
-      ..sort((a, b) => a.startUs.compareTo(b.startUs));
+    final chunks = [for (final c in cues) ...chunk(c, maxWords)]..sort((a, b) => a.startUs.compareTo(b.startUs));
     final clips = <Clip>[];
     var lastEnd = 0;
     for (final c in chunks) {
@@ -209,10 +195,7 @@ class AddCaptions extends EditCommand {
     if (clips.isEmpty) return project;
     final p = Placement.ensureMainTrack(project);
     final (withTrack, track) = Placement.addTrack(p, TrackKind.video);
-    return withTrack.updateTrack(
-      track.id,
-      (t) => t.copyWith(name: 'Captions', clips: clips),
-    );
+    return withTrack.updateTrack(track.id, (t) => t.copyWith(name: 'Captions', clips: clips));
   }
 }
 
@@ -220,11 +203,8 @@ class AddCaptions extends EditCommand {
 /// different shape: the clip fills the canvas and its offset follows the
 /// subject (smoothed), never uncovering the canvas.
 class ApplyReframe extends EditCommand {
-  ApplyReframe(
-    this.clipId,
-    List<({int sourceUs, double x, double y})> subject, {
-    this.smoothUs = 1200000,
-  }) : subject = List.unmodifiable(subject);
+  ApplyReframe(this.clipId, List<({int sourceUs, double x, double y})> subject, {this.smoothUs = 1200000})
+    : subject = List.unmodifiable(subject);
 
   final String clipId;
 
@@ -266,35 +246,19 @@ class ApplyReframe extends EditCommand {
     double offset(double v, double size, double canvas, double max) =>
         (-(v - 0.5) * size / (canvas / 2)).clamp(-max, max);
 
-    AnimatedValue track(
-      double Function((int, double, double) s) pick,
-      double size,
-      double canvas,
-      double max,
-    ) {
+    AnimatedValue track(double Function((int, double, double) s) pick, double size, double canvas, double max) {
       if (samples.isEmpty) return const AnimatedValue(0);
       // Moving average, then a keyframe about every half second.
       final keys = <Keyframe>[];
       var lastKey = -1 << 40;
       for (final s in samples) {
         if (s.$1 - lastKey < 450000 && s != samples.last) continue;
-        final window = samples.where(
-          (o) => (o.$1 - s.$1).abs() <= smoothUs ~/ 2,
-        );
-        final mean =
-            window.fold<double>(0, (sum, o) => sum + pick(o)) / window.length;
-        keys.add(
-          Keyframe(
-            s.$1,
-            offset(mean, size, canvas, max),
-            easing: Easing.easeInOut,
-          ),
-        );
+        final window = samples.where((o) => (o.$1 - s.$1).abs() <= smoothUs ~/ 2);
+        final mean = window.fold<double>(0, (sum, o) => sum + pick(o)) / window.length;
+        keys.add(Keyframe(s.$1, offset(mean, size, canvas, max), easing: Easing.easeInOut));
         lastKey = s.$1;
       }
-      return keys.length == 1
-          ? AnimatedValue(keys.single.value)
-          : AnimatedValue(keys.first.value, keys);
+      return keys.length == 1 ? AnimatedValue(keys.single.value) : AnimatedValue(keys.first.value, keys);
     }
 
     return project.updateClip(
@@ -315,10 +279,8 @@ class ApplyReframe extends EditCommand {
 /// Makes a clip follow a tracked path: x/y keyframes that keep its offset
 /// from the tracked point at the first sample.
 class FollowPath extends EditCommand {
-  FollowPath(
-    this.clipId,
-    List<({int localUs, double x, double y, double confidence})> path,
-  ) : path = List.unmodifiable(path);
+  FollowPath(this.clipId, List<({int localUs, double x, double y, double confidence})> path)
+    : path = List.unmodifiable(path);
 
   final String clipId;
 
@@ -334,10 +296,7 @@ class FollowPath extends EditCommand {
     if (ref == null || ref.track.locked) return project;
     final points = [
       for (final p in path)
-        if (p.confidence >= 0.4 &&
-            p.localUs >= 0 &&
-            p.localUs <= ref.clip.durationUs)
-          p,
+        if (p.confidence >= 0.4 && p.localUs >= 0 && p.localUs <= ref.clip.durationUs) p,
     ];
     if (points.length < 2) return project;
     final t = ref.clip.transform;
@@ -351,10 +310,7 @@ class FollowPath extends EditCommand {
     for (final p in points) {
       final x = x0 + (p.x - first.x) * 2;
       final y = y0 + (p.y - first.y) * 2;
-      final moved =
-          lastX == null ||
-          (x - lastX).abs() > 0.004 ||
-          (y - lastY!).abs() > 0.004;
+      final moved = lastX == null || (x - lastX).abs() > 0.004 || (y - lastY!).abs() > 0.004;
       if (!moved && p != points.last) continue;
       xs.add(Keyframe(p.localUs, x));
       ys.add(Keyframe(p.localUs, y));
@@ -364,10 +320,7 @@ class FollowPath extends EditCommand {
     return project.updateClip(
       clipId,
       (c) => c.copyWith(
-        transform: c.transform.copyWith(
-          x: AnimatedValue(xs.first.value, xs),
-          y: AnimatedValue(ys.first.value, ys),
-        ),
+        transform: c.transform.copyWith(x: AnimatedValue(xs.first.value, xs), y: AnimatedValue(ys.first.value, ys)),
       ),
     );
   }

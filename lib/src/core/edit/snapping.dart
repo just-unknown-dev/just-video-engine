@@ -5,11 +5,7 @@ import '../model/project.dart';
 class SnapTargets {
   SnapTargets._(this._times);
 
-  factory SnapTargets.of(
-    Project project, {
-    Set<String> excludeClipIds = const {},
-    int? playheadUs,
-  }) {
+  factory SnapTargets.of(Project project, {Set<String> excludeClipIds = const {}, int? playheadUs}) {
     final times = <int>{0};
     for (final clip in project.allClips) {
       if (excludeClipIds.contains(clip.id)) continue;
@@ -55,22 +51,14 @@ class SnapTargets {
   /// Snaps a span of [durationUs] starting at [startUs] by whichever of its
   /// edges is closest to a target. Returns the adjusted start and the time
   /// that was snapped to.
-  ({int startUs, int? snappedTo}) snapSpan(
-    int startUs,
-    int durationUs,
-    int thresholdUs,
-  ) {
+  ({int startUs, int? snappedTo}) snapSpan(int startUs, int durationUs, int thresholdUs) {
     final head = snap(startUs, thresholdUs);
     final tail = snap(startUs + durationUs, thresholdUs);
     if (head == null && tail == null) {
       return (startUs: startUs, snappedTo: null);
     }
     final headDist = head == null ? 1 << 62 : (head - startUs).abs();
-    final tailDist = tail == null
-        ? 1 << 62
-        : (tail - (startUs + durationUs)).abs();
-    return headDist <= tailDist
-        ? (startUs: head!, snappedTo: head)
-        : (startUs: tail! - durationUs, snappedTo: tail);
+    final tailDist = tail == null ? 1 << 62 : (tail - (startUs + durationUs)).abs();
+    return headDist <= tailDist ? (startUs: head!, snappedTo: head) : (startUs: tail! - durationUs, snappedTo: tail);
   }
 }

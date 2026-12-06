@@ -21,12 +21,7 @@ void main() {
       final main = p.mainTrack!;
       // 5s is before the middle of clip b (4s..10s), so it lands before b.
       expect(main.clips[1].id, add.clipIds.single);
-      expect(spans(main), [
-        (0, 4000),
-        (4000, 7000),
-        (7000, 13000),
-        (13000, 18000),
-      ]);
+      expect(spans(main), [(0, 4000), (4000, 7000), (7000, 13000), (13000, 18000)]);
     });
 
     test('puts overlays and audio on free tracks, creating them as needed', () {
@@ -37,11 +32,7 @@ void main() {
       var p = overlay1.apply(project);
       p = overlay2.apply(p);
       p = music.apply(p);
-      expect(
-        p.videoTracks.length,
-        3,
-        reason: 'overlap needs a second overlay track',
-      );
+      expect(p.videoTracks.length, 3, reason: 'overlap needs a second overlay track');
       expect(p.audioTracks.length, 1);
       expect(p.tracks.last.kind, TrackKind.audio);
       expect(p.clipById(music.clipIds.single)!.durationUs, 30 * s);
@@ -57,20 +48,13 @@ void main() {
       expect(spans(p.mainTrack!), [(0, 5000), (5000, 9000), (9000, 15000)]);
     });
 
-    test(
-      'moving off the main track closes the gap and creates an overlay track',
-      () {
-        final (:project, :ids) = mainTrackProject();
-        final p = MoveClip(
-          ids[1],
-          toTrackId: null,
-          startUs: 2 * s,
-        ).apply(project);
-        expect(spans(p.mainTrack!), [(0, 4000), (4000, 9000)]);
-        final overlay = p.videoTracks.elementAt(1);
-        expect(spans(overlay), [(2000, 8000)]);
-      },
-    );
+    test('moving off the main track closes the gap and creates an overlay track', () {
+      final (:project, :ids) = mainTrackProject();
+      final p = MoveClip(ids[1], toTrackId: null, startUs: 2 * s).apply(project);
+      expect(spans(p.mainTrack!), [(0, 4000), (4000, 9000)]);
+      final overlay = p.videoTracks.elementAt(1);
+      expect(spans(overlay), [(2000, 8000)]);
+    });
 
     test('lands on a new track instead of overlapping, unless overwriting', () {
       final (:project, :ids) = mainTrackProject();
@@ -82,28 +66,12 @@ void main() {
       expect(spans(secondOverlay), [(10000, 16000)]);
 
       // Drag clip b onto the first overlay track where it would overlap.
-      final noOverwrite = MoveClip(
-        ids[1],
-        toTrackId: overlay.id,
-        startUs: 2 * s,
-      ).apply(p);
+      final noOverwrite = MoveClip(ids[1], toTrackId: overlay.id, startUs: 2 * s).apply(p);
       expect(spans(noOverwrite.trackById(overlay.id)!), [(0, 4000)]);
 
-      final overwrite = MoveClip(
-        ids[1],
-        toTrackId: overlay.id,
-        startUs: 2 * s,
-        overwrite: true,
-      ).apply(p);
-      expect(spans(overwrite.trackById(overlay.id)!), [
-        (0, 2000),
-        (2000, 8000),
-      ]);
-      expect(
-        overwrite.trackById(secondOverlay.id),
-        isNull,
-        reason: 'empty track pruned',
-      );
+      final overwrite = MoveClip(ids[1], toTrackId: overlay.id, startUs: 2 * s, overwrite: true).apply(p);
+      expect(spans(overwrite.trackById(overlay.id)!), [(0, 2000), (2000, 8000)]);
+      expect(overwrite.trackById(secondOverlay.id), isNull, reason: 'empty track pruned');
     });
 
     test('keeps clips on tracks of the matching kind', () {
@@ -111,10 +79,7 @@ void main() {
       final music = AddMedia([audio('m')], atUs: 0);
       final p = music.apply(project);
       final audioTrack = p.audioTracks.single;
-      expect(
-        MoveClip(ids[0], toTrackId: audioTrack.id, startUs: 0).apply(p),
-        same(p),
-      );
+      expect(MoveClip(ids[0], toTrackId: audioTrack.id, startUs: 0).apply(p), same(p));
     });
   });
 
@@ -133,11 +98,7 @@ void main() {
     test('clamps to the source media length', () {
       final (:project, :ids) = mainTrackProject();
       final longer = TrimClip(ids[0], TrimEdge.end, 100 * s).apply(project);
-      expect(
-        longer,
-        same(project),
-        reason: 'clip a already uses all 4s of its source',
-      );
+      expect(longer, same(project), reason: 'clip a already uses all 4s of its source');
 
       final shorter = TrimClip(ids[0], TrimEdge.start, 1 * s).apply(project);
       final back = TrimClip(ids[0], TrimEdge.start, -5 * s).apply(shorter);
@@ -148,11 +109,7 @@ void main() {
     test('stills can be stretched to any length', () {
       final add = AddMedia([image('i')], atUs: 0);
       final p = add.apply(emptyProject());
-      final longer = TrimClip(
-        add.clipIds.single,
-        TrimEdge.end,
-        60 * s,
-      ).apply(p);
+      final longer = TrimClip(add.clipIds.single, TrimEdge.end, 60 * s).apply(p);
       expect(longer.clipById(add.clipIds.single)!.durationUs, 60 * s);
     });
 
@@ -166,12 +123,7 @@ void main() {
       final blocked = TrimClip(ids[0], TrimEdge.end, 9 * s).apply(p);
       expect(spans(blocked.trackById(overlay.id)!), [(0, 4000), (6000, 11000)]);
 
-      final rippled = TrimClip(
-        ids[0],
-        TrimEdge.end,
-        2 * s,
-        ripple: true,
-      ).apply(p);
+      final rippled = TrimClip(ids[0], TrimEdge.end, 2 * s, ripple: true).apply(p);
       expect(spans(rippled.trackById(overlay.id)!), [(0, 2000), (5000, 10000)]);
     });
   });
@@ -194,9 +146,7 @@ void main() {
       var p = UpdateClip(
         ids[1],
         (c) => c.copyWith(
-          transform: c.transform.copyWith(
-            scale: const AnimatedValue(1, [Keyframe(0, 1), Keyframe(6 * s, 2)]),
-          ),
+          transform: c.transform.copyWith(scale: const AnimatedValue(1, [Keyframe(0, 1), Keyframe(6 * s, 2)])),
         ),
       ).apply(project);
       final split = SplitClip(ids[1], 7 * s);
@@ -245,21 +195,13 @@ void main() {
     final (:project, :ids) = mainTrackProject();
     final dup = DuplicateClip(ids[0]);
     final p = dup.apply(project);
-    expect(p.mainTrack!.clips.map((c) => c.id), [
-      ids[0],
-      dup.copyId,
-      ids[1],
-      ids[2],
-    ]);
+    expect(p.mainTrack!.clips.map((c) => c.id), [ids[0], dup.copyId, ids[1], ids[2]]);
     expect(p.durationUs, 19 * s);
   });
 
   test('SetClipSpeed rescales duration and keyframes', () {
     final (:project, :ids) = mainTrackProject();
-    var p = UpdateClip(
-      ids[1],
-      (c) => c.copyWith(volume: const AnimatedValue(1, [Keyframe(6 * s, 0)])),
-    ).apply(project);
+    var p = UpdateClip(ids[1], (c) => c.copyWith(volume: const AnimatedValue(1, [Keyframe(6 * s, 0)]))).apply(project);
     p = SetClipSpeed(ids[1], 2).apply(p);
     final b = p.clipById(ids[1])!;
     expect(b.durationUs, 3 * s);
@@ -270,10 +212,7 @@ void main() {
 
   test('locked tracks reject edits', () {
     final (:project, :ids) = mainTrackProject();
-    final locked = UpdateTrack(
-      project.mainTrack!.id,
-      (t) => t.copyWith(locked: true),
-    ).apply(project);
+    final locked = UpdateTrack(project.mainTrack!.id, (t) => t.copyWith(locked: true)).apply(project);
     expect(DeleteClips({ids[0]}).apply(locked).mainTrack!.clips.length, 3);
     expect(SplitClip(ids[0], 2 * s).apply(locked), same(locked));
   });

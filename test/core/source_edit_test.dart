@@ -5,34 +5,25 @@ import 'fixtures.dart';
 
 void main() {
   group('Source monitor edits', () {
-    test(
-      'insert splits the main track at the playhead and pushes the rest along',
-      () {
-        final (:project, :ids) = mainTrackProject();
-        final edit = EditSourceRange(
-          asset: video('src', seconds: 20),
-          sourceStartUs: 2 * s,
-          sourceEndUs: 5 * s,
-          atUs: 6 * s,
-          mode: SourceEditMode.insert,
-        );
-        final main = edit.apply(project).mainTrack!;
-        // a 0-4, b split at 6 (4-6 | inserted 6-9 | 9-13), c 13-18.
-        expect(spans(main), [
-          (0, 4000),
-          (4000, 6000),
-          (6000, 9000),
-          (9000, 13000),
-          (13000, 18000),
-        ]);
-        final inserted = main.clips[2];
-        expect(inserted.id, edit.clipId);
-        expect(inserted.sourceStartUs, 2 * s);
-        expect(inserted.durationUs, 3 * s);
-        // The second half of b continues from where the first half stopped.
-        expect(main.clips[3].sourceStartUs, 2 * s);
-      },
-    );
+    test('insert splits the main track at the playhead and pushes the rest along', () {
+      final (:project, :ids) = mainTrackProject();
+      final edit = EditSourceRange(
+        asset: video('src', seconds: 20),
+        sourceStartUs: 2 * s,
+        sourceEndUs: 5 * s,
+        atUs: 6 * s,
+        mode: SourceEditMode.insert,
+      );
+      final main = edit.apply(project).mainTrack!;
+      // a 0-4, b split at 6 (4-6 | inserted 6-9 | 9-13), c 13-18.
+      expect(spans(main), [(0, 4000), (4000, 6000), (6000, 9000), (9000, 13000), (13000, 18000)]);
+      final inserted = main.clips[2];
+      expect(inserted.id, edit.clipId);
+      expect(inserted.sourceStartUs, 2 * s);
+      expect(inserted.durationUs, 3 * s);
+      // The second half of b continues from where the first half stopped.
+      expect(main.clips[3].sourceStartUs, 2 * s);
+    });
 
     test('overwrite replaces the covered span; the track keeps its length', () {
       final (:project, :ids) = mainTrackProject();
@@ -45,12 +36,7 @@ void main() {
       );
       final main = edit.apply(project).mainTrack!;
       // a 0-3, new 3-7, b's remainder 7-10, c 10-15.
-      expect(spans(main), [
-        (0, 3000),
-        (3000, 7000),
-        (7000, 10000),
-        (10000, 15000),
-      ]);
+      expect(spans(main), [(0, 3000), (3000, 7000), (7000, 10000), (10000, 15000)]);
       expect(main.clips.last.endUs, project.mainTrack!.clips.last.endUs);
       expect(main.clips[2].sourceStartUs, 3 * s);
     });
@@ -109,10 +95,7 @@ void main() {
         atUs: 0,
         mode: SourceEditMode.insert,
       );
-      expect(
-        edit.apply(emptyProject()).mainTrack!.clips.single.durationUs,
-        3 * s,
-      );
+      expect(edit.apply(emptyProject()).mainTrack!.clips.single.durationUs, 3 * s);
     });
   });
 }

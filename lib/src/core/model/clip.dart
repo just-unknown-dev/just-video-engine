@@ -26,8 +26,7 @@ enum FitMode {
   /// Natural size: one image pixel per canvas pixel (text and stickers).
   none;
 
-  static FitMode fromName(Object? name) =>
-      FitMode.values.firstWhere((m) => m.name == name, orElse: () => fit);
+  static FitMode fromName(Object? name) => FitMode.values.firstWhere((m) => m.name == name, orElse: () => fit);
 }
 
 /// Placement of a visual clip on the canvas.
@@ -68,12 +67,7 @@ class ClipTransform {
       !flipY &&
       fit == FitMode.fit;
 
-  bool get isAnimated =>
-      x.isAnimated ||
-      y.isAnimated ||
-      scale.isAnimated ||
-      rotation.isAnimated ||
-      opacity.isAnimated;
+  bool get isAnimated => x.isAnimated || y.isAnimated || scale.isAnimated || rotation.isAnimated || opacity.isAnimated;
 
   ClipTransform copyWith({
     AnimatedValue? x,
@@ -95,13 +89,8 @@ class ClipTransform {
     fit: fit ?? this.fit,
   );
 
-  ClipTransform mapValues(AnimatedValue Function(AnimatedValue) f) => copyWith(
-    x: f(x),
-    y: f(y),
-    scale: f(scale),
-    rotation: f(rotation),
-    opacity: f(opacity),
-  );
+  ClipTransform mapValues(AnimatedValue Function(AnimatedValue) f) =>
+      copyWith(x: f(x), y: f(y), scale: f(scale), rotation: f(rotation), opacity: f(opacity));
 
   Map<String, Object?> toJson() => {
     'x': x.toJson(),
@@ -150,8 +139,7 @@ enum ClipKind {
   /// Clips that only live on overlay tracks and have no source media.
   bool get isOverlayOnly => isGraphic || this == adjustment;
 
-  static ClipKind fromName(Object? name) =>
-      ClipKind.values.firstWhere((k) => k.name == name, orElse: () => media);
+  static ClipKind fromName(Object? name) => ClipKind.values.firstWhere((k) => k.name == name, orElse: () => media);
 }
 
 const Object _keep = Object();
@@ -237,8 +225,7 @@ class Clip {
   int get sourceEndUs => sourceStartUs + sourceDurationUs;
 
   /// Timeline duration needed to play [sourceUs] of source at this speed.
-  int timelineDurationFor(int sourceUs) =>
-      (sourceUs * rampFactor / speed).round();
+  int timelineDurationFor(int sourceUs) => (sourceUs * rampFactor / speed).round();
 
   bool containsTime(int timeUs) => timeUs >= startUs && timeUs < endUs;
 
@@ -288,9 +275,7 @@ class Clip {
     durationUs: durationUs ?? this.durationUs,
     sourceStartUs: sourceStartUs ?? this.sourceStartUs,
     speed: speed ?? this.speed,
-    speedRamp: identical(speedRamp, _keep)
-        ? this.speedRamp
-        : speedRamp as SpeedRamp?,
+    speedRamp: identical(speedRamp, _keep) ? this.speedRamp : speedRamp as SpeedRamp?,
     volume: volume ?? this.volume,
     muted: muted ?? this.muted,
     fadeInUs: fadeInUs ?? this.fadeInUs,
@@ -299,12 +284,8 @@ class Clip {
     crop: crop ?? this.crop,
     effects: effects ?? this.effects,
     color: color ?? this.color,
-    transitionIn: identical(transitionIn, _keep)
-        ? this.transitionIn
-        : transitionIn as Transition?,
-    reversedFrom: identical(reversedFrom, _keep)
-        ? this.reversedFrom
-        : reversedFrom as ReversedFrom?,
+    transitionIn: identical(transitionIn, _keep) ? this.transitionIn : transitionIn as Transition?,
+    reversedFrom: identical(reversedFrom, _keep) ? this.reversedFrom : reversedFrom as ReversedFrom?,
     text: text ?? this.text,
     sticker: sticker ?? this.sticker,
     mask: identical(mask, _keep) ? this.mask : mask as ClipMask?,
@@ -359,13 +340,10 @@ class Clip {
     muted: json['muted'] as bool? ?? false,
     fadeInUs: (json['fadeInUs'] as num?)?.toInt() ?? 0,
     fadeOutUs: (json['fadeOutUs'] as num?)?.toInt() ?? 0,
-    transform: ClipTransform.fromJson(
-      (json['transform'] as Map?)?.cast<String, dynamic>(),
-    ),
+    transform: ClipTransform.fromJson((json['transform'] as Map?)?.cast<String, dynamic>()),
     crop: CropRect.fromJson(json['crop']),
     effects: [
-      for (final e in (json['effects'] as List? ?? const []))
-        Effect.fromJson((e as Map).cast<String, dynamic>()),
+      for (final e in (json['effects'] as List? ?? const [])) Effect.fromJson((e as Map).cast<String, dynamic>()),
     ],
     color: (json['color'] as num?)?.toInt() ?? 0xFF000000,
     transitionIn: Transition.fromJson(json['transitionIn']),
