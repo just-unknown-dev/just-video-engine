@@ -283,8 +283,6 @@ abstract class VideoEngine {
     int maxShortSide = 1080,
   });
 
-  /// Peak levels (0..255), [peaksPerSecond] per second of audio; null if the
-  /// file has no audio.
   /// Lets the user pick any file, copies it into app storage under
   /// [directory] and returns its URI and name (without extension); null if
   /// cancelled. Throws if its extension is not one of [extensions].
@@ -350,6 +348,8 @@ abstract class VideoEngine {
     double pitch = 1,
   });
 
+  /// Peak levels (0..255), [peaksPerSecond] per second of audio; null if the
+  /// file has no audio.
   Future<Uint8List?> waveform(String uri, {int peaksPerSecond = 50});
 
   /// Starts a voice-over recording (asks for the microphone if needed).

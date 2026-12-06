@@ -1,4 +1,4 @@
-group = "com.justunknown.just_video_engine"
+group = "com.justunknown.justvideoengine"
 version = "1.0-SNAPSHOT"
 
 buildscript {
@@ -26,7 +26,7 @@ plugins {
 }
 
 android {
-    namespace = "com.justunknown.just_video_engine"
+    namespace = "com.justunknown.justvideoengine"
 
     compileSdk = 36
 

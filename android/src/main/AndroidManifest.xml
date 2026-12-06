@@ -11,13 +11,13 @@
 
   <application>
     <service
-        android:name="com.justunknown.just_video_engine.ExportService"
+        android:name="com.justunknown.justvideoengine.ExportService"
         android:exported="false"
         android:foregroundServiceType="dataSync|mediaProcessing" />
 
     <!-- Shares exports and project bundles with other apps. -->
     <provider
-        android:name="com.justunknown.just_video_engine.JveFileProvider"
+        android:name="com.justunknown.justvideoengine.JveFileProvider"
         android:authorities="${applicationId}.jve.files"
         android:exported="false"
         android:grantUriPermissions="true">
