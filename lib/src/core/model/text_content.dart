@@ -1,8 +1,4 @@
-/// Styled text for a text clip.
-///
-/// The app draws it into an image (so every engine shows identical text) and
-/// engines composite that image like any other still. [fontSize] is relative
-/// to the canvas height so text keeps its look at any export resolution.
+/// How the lines of a text clip line up.
 enum TextAlignment {
   left,
   center,
@@ -33,6 +29,11 @@ enum TextAnimation {
       TextAnimation.values.firstWhere((a) => a.name == name, orElse: () => none);
 }
 
+/// Styled text for a text clip.
+///
+/// The app draws it into an image (so every engine shows identical text) and
+/// engines composite that image like any other still. [fontSize] is relative
+/// to the canvas height so text keeps its look at any export resolution.
 class TextContent {
   const TextContent({
     this.text = 'Text',

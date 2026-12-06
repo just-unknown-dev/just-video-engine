@@ -214,4 +214,5 @@ The core's tests are in `test/core/`. The desktop tests need FFmpeg and skip the
 
 - **Source**: [github.com/just-unknown-dev/just-video-engine](https://github.com/just-unknown-dev/just-video-engine)
 - **Issues**: file bugs and feature requests on the [GitHub issue tracker](https://github.com/just-unknown-dev/just-video-engine/issues)
+- **Contributing**: see [CONTRIBUTING.md](https://github.com/just-unknown-dev/just-video-engine/blob/main/CONTRIBUTING.md) and the [Code of Conduct](https://github.com/just-unknown-dev/just-video-engine/blob/main/CODE_OF_CONDUCT.md)
 - **Licence**: BSD 3-Clause, see [LICENSE](LICENSE). FFmpeg, which the desktop engine loads, is not part of this package and has its own licence.
