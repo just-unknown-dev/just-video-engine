@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart' show Widget;
 
 import 'analysis.dart';
 import 'core/core.dart';
+import 'generation.dart';
 import 'video_engine.dart';
 
 /// Stand-in where no backend can run (other platforms, or a desktop without
@@ -155,6 +156,14 @@ class UnsupportedVideoEngine implements VideoEngine {
   @override
   Future<void> shareFile(String path, {required String mimeType, String? title}) async =>
       throw const VideoEngineException('Sharing is not available on this platform yet');
+
+  @override
+  Future<GenerationSupport> generationSupport({String? runtimeDirectory, String? storageDirectory}) async =>
+      const GenerationSupport.unavailable('Video generation is not available on this platform yet');
+
+  @override
+  Future<VideoGenerationJob> generateVideo(VideoGenerationRequest request) async =>
+      throw const VideoEngineException('Video generation is not available on this platform yet');
 }
 
 class _VirtualPreview implements PreviewSession {

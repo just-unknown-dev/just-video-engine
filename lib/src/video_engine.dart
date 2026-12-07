@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show Widget;
 import 'analysis.dart';
 import 'core/core.dart';
 import 'engine_factory_io.dart' if (dart.library.js_interop) 'engine_factory_web.dart';
+import 'generation.dart';
 
 /// What the media picker should offer.
 class MediaPickRequest {
@@ -381,4 +382,17 @@ abstract class VideoEngine {
   /// Offers a local file (in the app's cache or support directory) to other
   /// apps through the system share sheet.
   Future<void> shareFile(String path, {required String mimeType, String? title});
+
+  // ---------------------------------------------------------------------------
+  // On-device video generation with downloaded open models.
+  // ---------------------------------------------------------------------------
+
+  /// What this device offers for generating video: the computer's memory,
+  /// and, when a runtime is in [runtimeDirectory], the devices it can run
+  /// on. [storageDirectory] asks for the free space there.
+  Future<GenerationSupport> generationSupport({String? runtimeDirectory, String? storageDirectory});
+
+  /// Generates a video with the model files of [request]; the result is an
+  /// MP4 in app storage.
+  Future<VideoGenerationJob> generateVideo(VideoGenerationRequest request);
 }

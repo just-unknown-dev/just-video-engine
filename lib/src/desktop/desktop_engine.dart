@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -9,10 +10,13 @@ import '../analysis.dart';
 import '../compositor/compositor.dart';
 import '../compositor/flutter_preview.dart';
 import '../core/core.dart';
+import '../generation.dart';
+import '../system_info_io.dart';
 import '../unsupported_engine.dart';
 import '../video_engine.dart';
 import 'desktop_analysis.dart';
 import 'desktop_export.dart';
+import 'desktop_generation.dart';
 import 'desktop_sources.dart';
 import 'desktop_speech.dart';
 import 'ffmpeg.dart';
@@ -20,6 +24,7 @@ import 'media_reader.dart';
 import 'media_worker.dart';
 import 'pcm_input.dart';
 import 'pcm_output.dart';
+import 'sd_runtime.dart';
 
 /// Windows, macOS and Linux: FFmpeg over FFI for decoding and encoding, the
 /// Flutter compositor (GPU shader) for previews and exports.
@@ -433,6 +438,58 @@ class DesktopVideoEngine extends UnsupportedVideoEngine {
     _recorder = null;
     _recording = null;
     if (r != null && path != null) r.cancel(path);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Video generation
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<GenerationSupport> generationSupport({String? runtimeDirectory, String? storageDirectory}) async {
+    final memory = await systemMemory();
+    final disk = storageDirectory == null ? null : await freeDiskBytes(storageDirectory);
+    if (runtimeDirectory == null) {
+      return GenerationSupport.unavailable(
+        'The generation runtime is not downloaded',
+        ramBytes: memory.total,
+        freeRamBytes: memory.free,
+        freeDiskBytes: disk,
+      );
+    }
+    try {
+      SdRuntime.claim(runtimeDirectory);
+      // Loading initialises the graphics backends: off the UI thread.
+      final (devices, version) = await Isolate.run(() {
+        final sd = SdRuntime.load(runtimeDirectory);
+        return (sd.devices(), sd.version);
+      }, debugName: 'jve-generation-devices');
+      return GenerationSupport(
+        runtimeLoaded: true,
+        devices: devices,
+        ramBytes: memory.total,
+        freeRamBytes: memory.free,
+        freeDiskBytes: disk,
+        runtimeVersion: version,
+      );
+    } on Object catch (e) {
+      return GenerationSupport.unavailable(
+        e.toString(),
+        ramBytes: memory.total,
+        freeRamBytes: memory.free,
+        freeDiskBytes: disk,
+      );
+    }
+  }
+
+  @override
+  Future<VideoGenerationJob> generateVideo(VideoGenerationRequest request) async {
+    final dir = await _appDir('jve_media');
+    final path = '${dir.path}${Platform.pathSeparator}generated_${DateTime.now().millisecondsSinceEpoch}.mp4';
+    try {
+      return DesktopGenerationJob.start(request, path);
+    } on SdRuntimeException catch (e) {
+      throw VideoEngineException(e.message);
+    }
   }
 
   /// Desktop has no share sheet: shows the file in the file manager instead.

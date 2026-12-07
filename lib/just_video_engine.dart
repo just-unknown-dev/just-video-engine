@@ -9,6 +9,7 @@ library;
 
 export 'src/analysis.dart';
 export 'src/core/core.dart';
+export 'src/generation.dart';
 export 'src/method_channel_engine.dart' show MethodChannelVideoEngine;
 export 'src/unsupported_engine.dart' show UnsupportedVideoEngine;
 export 'src/video_engine.dart';

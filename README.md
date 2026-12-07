@@ -18,6 +18,7 @@ Video editing for Flutter, and the engine behind Just Video Editor.
 - **Export**: MP4 (H.264 or HEVC, with HDR where the device can) or a looping GIF, with progress and cancel. Reversed clips and editing proxies are made the same way.
 - **Media**: pick, probe, thumbnails, waveforms, frame grabs, voice-over recording, and save or share the result.
 - **On-device analysis**: scene cuts, region tracking, face tracking, subject mattes, auto captions and text to speech, as far as each platform offers them (see [Platforms](#platforms)).
+- **Video generation**: video from text or from a start picture with open models (Wan, LTX) on the user's own computer, through a downloaded [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) runtime. Nothing is bundled.
 
 ---
 
@@ -172,6 +173,29 @@ final cuts = await job.result; // source times; throws AnalysisCancelled after j
 
 `transcribe` returns captions to place with `AddCaptions`. `detectFaces` and `trackRegion` return points to feed `ApplyReframe` (auto reframe) and `FollowPath` (motion tracking). `buildMatte` returns a subject matte. `synthesizeSpeech` writes text as speech to a file.
 
+### Video generation
+
+The app downloads the model files and a stable-diffusion.cpp release (Vulkan, CUDA or Metal build) and passes their paths:
+
+```dart
+final support = await engine.generationSupport(runtimeDirectory: runtimeDir, storageDirectory: modelsDir);
+print(support.bestGpu); // e.g. Vulkan0 (NVIDIA GeForce RTX 4060 Laptop GPU, 7956 MiB)
+
+final job = await engine.generateVideo(VideoGenerationRequest(
+  runtimeDirectory: runtimeDir,
+  diffusionModel: '$modelsDir/Wan2.1-T2V-1.3B-Q8_0.gguf',
+  textEncoder: '$modelsDir/umt5-xxl-encoder-Q4_K_M.gguf',
+  tinyVae: '$modelsDir/taew2_1.safetensors',
+  prompt: 'a red fox trotting through fresh snow',
+  width: 832, height: 480, frames: 33, fps: 16, flowShift: 3,
+  device: support.bestGpu?.name,
+));
+job.stage.addListener(() => print(job.stage.value)); // loading, sampling 5/20, decoding, saving
+final video = await job.result; // an MP4 in app storage
+```
+
+Set `startImageUri` to start from a picture (or a clip's last frame, to continue it). One generation runs at a time; the runtime folder is fixed for the life of the process.
+
 ---
 
 ## Platforms
@@ -187,6 +211,7 @@ final cuts = await job.result; // source times; throws AnalysisCancelled after j
 | Auto captions | ✓ (Android 13+) | ✓ | | Chrome, on-device |
 | Text to speech | ✓ | ✓ | ✓ (`say`, `espeak-ng`) | |
 | Voice-over recording | ✓ | ✓ | ✓ | ✓ |
+| Video generation | device check only | ✓ | ✓ (untested) | |
 
 An empty cell means the call throws a `VideoEngineException`; for HDR, `hdrExportSupported()` returns false. iOS is not supported yet.
 

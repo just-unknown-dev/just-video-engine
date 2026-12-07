@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Video generation with open models** (Windows, macOS, Linux):
+  - `VideoEngine.generationSupport` reports the computer's memory, free disk space and, with a stable-diffusion.cpp runtime folder, the devices it can run on and their memory. Android reports memory and storage; browsers report nothing.
+  - `VideoEngine.generateVideo` runs a `VideoGenerationRequest` (Wan, LTX: from text, or from a start picture) and returns a `VideoGenerationJob` with progress, the current `GenerationStage` (waiting for an earlier generation, loading, steps, decoding, saving) and cancel. The result, a `GeneratedVideo`, is an MP4 in app storage, with sound when the model makes it.
+  - The runtime is a downloaded stable-diffusion.cpp release (Vulkan, CUDA or Metal), loaded over FFI. Nothing is bundled.
+
+### Changed
+
+- `VideoEngine` has two new abstract members, `generationSupport` and `generateVideo`: classes that implement it must add them.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

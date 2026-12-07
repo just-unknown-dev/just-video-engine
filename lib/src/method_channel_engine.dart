@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart' show Widget;
 
 import 'analysis.dart';
 import 'core/core.dart';
+import 'generation.dart';
+import 'system_info_io.dart' if (dart.library.js_interop) 'system_info_web.dart';
 import 'video_engine.dart';
 
 /// [VideoEngine] backed by the Kotlin/Media3 implementation.
@@ -280,6 +282,23 @@ class MethodChannelVideoEngine implements VideoEngine {
   @override
   Future<void> shareFile(String path, {required String mimeType, String? title}) =>
       _invoke<void>('shareFile', {'path': path, 'mimeType': mimeType, 'title': title});
+
+  /// Reports the phone's memory and storage for the model screens; the
+  /// generation runtime for Android is not built in yet.
+  @override
+  Future<GenerationSupport> generationSupport({String? runtimeDirectory, String? storageDirectory}) async {
+    final memory = await systemMemory();
+    return GenerationSupport.unavailable(
+      'Video generation on phones is coming in a later update',
+      ramBytes: memory.total,
+      freeRamBytes: memory.free,
+      freeDiskBytes: storageDirectory == null ? null : await freeDiskBytes(storageDirectory),
+    );
+  }
+
+  @override
+  Future<VideoGenerationJob> generateVideo(VideoGenerationRequest request) async =>
+      throw const VideoEngineException('Video generation on phones is coming in a later update');
 
   Future<void> close() => _subscription.cancel();
 }
