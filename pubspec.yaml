@@ -3,7 +3,7 @@ description: >-
   Video editing engine for Flutter: project model, timeline edits, undo/redo,
   live preview and export. Media3 on Android, FFmpeg on desktop, WebCodecs on
   the web.
-version: 0.1.0
+version: 0.2.0
 homepage: https://github.com/just-unknown-dev/just-video-engine
 repository: https://github.com/just-unknown-dev/just-video-engine
 issue_tracker: https://github.com/just-unknown-dev/just-video-engine/issues

@@ -26,7 +26,7 @@ Video editing for Flutter, and the engine behind Just Video Editor.
 
 ```yaml
 dependencies:
-  just_video_engine: ^0.1.0
+  just_video_engine: ^0.2.0
 ```
 
 It needs Flutter 3.50 or later (Dart 3.14). The editing core needs no setup. Preview and export need the setup below for each platform.
